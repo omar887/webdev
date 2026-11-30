@@ -7,7 +7,9 @@ function verifytoken(req,res,next){
     next()
     }
     catch(err){
-        return res.status(401).json({error:"notgood"})
+        if(err.name=="TokenExpiredError")
+        return res.status(401).json({error:"expired"})
+        else return res.status(401).json({error:"not good"})
     }
     
 }
