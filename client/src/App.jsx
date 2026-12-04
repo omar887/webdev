@@ -18,11 +18,9 @@ function PostComments(){
 
 function App() {
   return (
-    <div>
-      <Routes>
-        <Route path="/posts/:postId/comments" element={<PostComments />} />
-      </Routes>
-    </div>
+    <Routes>
+      <Route path="/posts/:postId/comments" element={<PostComments />} />
+    </Routes>
   )
 }
 
