@@ -1,5 +1,5 @@
 import axios from 'axios'
-const base = baseurl
+const base = "http://localhost:5173/"
 const api = axios.create({baseURL:base, withCredentials:true})
 function okay(success){
     return success
@@ -7,7 +7,7 @@ function okay(success){
 async function notokay(failure){
     if(failure.response.data.error=="expired" ){
         try{
-            const request = await api.post('/api/refreshtoken')
+            await api.post('/api/refreshtoken')
             return api(failure.config)
         }
         catch(errrefresh){
