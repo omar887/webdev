@@ -98,4 +98,4 @@ app.delete("/posts/:postid" , async (req , res) => {
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
     }
-}); // delete a post
+}); // delete a post yes
