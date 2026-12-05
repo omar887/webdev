@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Link, Route, Routes } from 'react-router-dom'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
+import SearchPage from './pages/SearchPage'
 import './App.css'
 
-function App() {
+function Home() {
   const [count, setCount] = useState(0)
 
   return (
@@ -115,6 +117,22 @@ function App() {
 
       <div className="ticks"></div>
       <section id="spacer"></section>
+    </>
+  )
+}
+
+function App() {
+  return (
+    <>
+      <nav className="app-nav">
+        <Link to="/">Home</Link>
+        <Link to="/search">Search</Link>
+      </nav>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="*" element={<p>Not found</p>} />
+      </Routes>
     </>
   )
 }
