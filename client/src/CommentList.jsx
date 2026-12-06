@@ -1,6 +1,8 @@
 import Comment from "./Comment";
 
-export default function CommentList({ comments }) {
+export default function CommentList({ comments, onVote }) {
+
+  
   if (comments.length === 0){
     return (
         <p>No Comments Yet</p>
@@ -9,7 +11,7 @@ export default function CommentList({ comments }) {
   return (
     <ul>
       {comments.map((c) => (
-        <Comment key={c.id} comment={c} />
+        <Comment key={c.id} comment={c} onVote={onVote} />
       ))}
     </ul>
   );

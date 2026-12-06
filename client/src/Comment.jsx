@@ -1,5 +1,10 @@
 import placeholder from './assets/mariplush.jpg'
+import upvote from './assets/reddit-upvote-light.png'
+import upvoteHover from './assets/reddit-upvote.png'
+import downvote from './assets/reddit-downvote-light.png'
+import downvoteHover from './assets/reddit-downvote.png'
 import api from './api/axios'
+import CommentList from './CommentList'
 
 function timeAgo(dateString) {
     const seconds = Math.floor((Date.now() - new Date(dateString)) / 1000);
@@ -15,34 +20,53 @@ function timeAgo(dateString) {
     return `${Math.floor(months / 12)}y ago`;
 }
 
-export default function Comment({ comment }){
+export default function Comment({ comment, onVote }){
 
     async function vote(isUpvote){
         try {
             const res = await api.post(`/comments/${comment.id}/vote`,{isUpvote});
+            onVote(res.data)
         } catch (err) {
             console.error(err);
         }
     }
-    async function upVote(){return await vote(true)}
-    async function downVote(){return await vote(false)}
+
+    console.log(comment.replies.length)
 
     return (
-        <li class="comment">
-            <div class="left">
+        <li className="comment">
+            <div className="left">
                 <img src={placeholder} alt="avatar"></img>
             </div>
-            <div class="main">
-                <div class="header">
+            <div className="main">
+                <div className="header">
                     <strong>{comment.username}</strong>
-                    <p class="date">• {timeAgo(comment.created_at)}</p>
+                    <p className="date">• {timeAgo(comment.created_at)}</p>
                 </div>
-                <p class="body">{comment.body}</p>
-                <div class="panel">
-                    <button onClick={upVote}>+</button>
-                    {comment.upvotes}
-                    <button onClick={downVote}>-</button>
+                <p className="body">{comment.body}</p>
+                <div className="panel">
+                    <div className="small-panel">
+                        <button onClick={() => vote(true)}>
+                            <img src={upvote} className="normal"/>
+                            <img src={upvoteHover} className="hover"/>
+                        </button>
+                        <p className="vote-count">{comment.upvotes}</p>
+                        <button onClick={() => vote(false)}>
+                            <img src={downvote} className="normal"/>
+                            <img src={downvoteHover} className="hover"/>
+                        </button>
+                    </div>
+                    <div className='small-panel'>
+                        <button>
+                            <img src={downvote} className="normal"/>
+                            <img src={downvoteHover} className="hover"/>
+                        </button>
+                        <p className='reply-label'>Reply</p>
+                    </div>
                 </div>
+                {comment.replies.length > 0 && (
+                    <CommentList comments={comment.replies} onVote={onVote} />
+                )}
             </div>
         </li>
     )

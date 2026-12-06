@@ -25,6 +25,14 @@ app.get("/posts/:postid/comments", (req,res) => {
                 "body": "mid",
                 "created_at": 200,
                 "upvotes": -100
+            },
+            {
+                "id": 3,
+                "username": "D1GL@Z3R",
+                "body": "YOU ARE SO RIGHT YOU ARE THE GOAT AHHHHHHHH~",
+                "created_at": 100000,
+                "upvotes": -420,
+                "parent_id": 1
             }
         ])
 
@@ -86,7 +94,9 @@ app.delete("/comments/:id", (req,res) => {
 
 app.post("/comments/:id/vote", (req,res) => {
     try{
-        console.log("HEEEEEEEEEEEEELP HE IS VOTING")
+        res.json({
+            "upvotes": 696969696969696969
+        })
     } catch (err){
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
