@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useParams } from "react-router-dom";
 import './App.css'
+import './CommentStuff.css'
 import CommentList from './CommentList';
 import api from './api/axios'
 

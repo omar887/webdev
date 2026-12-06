@@ -1,0 +1,37 @@
+.comment{
+    display: flex;
+    text-align: left;
+    list-style-type: none;
+    gap: 10px;
+    padding: 10px;
+}
+
+.comment .panel{
+    display: flex;
+    gap: 5px;
+}
+
+.comment button{
+    background-color: transparent;
+}
+
+.comment img{
+    margin: 0 5px;
+    width: 30px;
+    height: 30px;
+    border-radius: 100px;
+}
+
+.comment .header{
+    display: flex;
+    gap: 10px;
+}
+
+.comment .date{
+    color: grey;
+}
+
+.comment .body{
+    color: darkgray;
+    margin: 10px 0;
+}
