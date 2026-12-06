@@ -1,9 +1,10 @@
+require("dotenv").config()
 const jwt = require('jsonwebtoken')
 function verifytoken(req,res,next){
     const accesstoken = req.cookies.accesstoken
     try{
-    const results = jwt.verify(accesstoken,secretaccesskey)
-    req.user = {id:results.userid,isadmin:results.isadmin}
+    const results = jwt.verify(accesstoken,process.env.ACCESS_SECRET)
+    req.user = {id:results.id,isadmin:results.isadmin}
     next()
     }
     catch(err){
