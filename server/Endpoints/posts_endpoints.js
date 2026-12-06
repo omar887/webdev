@@ -1,7 +1,8 @@
 const express = require("express");
 const scripts = require("posts_scripts")
+const verifytoken = require("server/Authentication/authenticate.js")
 app.use(express.json());
-const app = express();
+const app = express()
 
 app.get("/posts/:postid" , async (req , res) => {
     try{
@@ -20,7 +21,7 @@ app.get("/posts/:postid" , async (req , res) => {
 
 }); // get a specific post
 
-app.post("/posts" , auth , async (req , res) => {
+app.post("/posts" ,verifytoken , async (req , res) => {
     try{
        
         const {comm_id, title, image_url } = req.body
