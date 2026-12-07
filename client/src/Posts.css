@@ -1,0 +1,53 @@
+.post { 
+    background:#0e1113; 
+    color:#eef1f3;
+    padding:12px; 
+    border-radius:16px; 
+    max-width:600px; 
+}
+.post-header { 
+    display:flex; 
+    align-items:center; 
+    gap:6px; 
+    font-size:13px; 
+}
+.pfp { 
+    width:28px; 
+    height:28px; 
+    border-radius:50%; 
+}
+.date, .dot { 
+    color:#8ba2ad; 
+}
+.title { 
+    margin:8px 0; 
+    font-size:18px; 
+}
+.media { 
+    width:100%; 
+    border-radius:16px; 
+    margin-top:10px; 
+    display:block; 
+}
+.post-footer { 
+    display:flex; 
+    gap:8px; 
+    margin-top:10px; 
+}
+.footer-button { 
+    display:flex; 
+    align-items:center; 
+    gap:6px; 
+    background:#2a3236; 
+    color:inherit; 
+    border:none; 
+    border-radius:999px; 
+    padding:6px 12px; 
+    cursor:pointer; 
+}
+.votes button { 
+    background:none; 
+    border:none; 
+    color:inherit; 
+    cursor:pointer; 
+}
