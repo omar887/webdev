@@ -6,6 +6,7 @@ function Post(props) {
     const username = props.username
     const user_pfp = props.user_pfp
     const title = props.title
+    const body = props.body
     const media = props.media
     const created_at = props.created_at
     const votes = props.votes
@@ -21,7 +22,8 @@ function Post(props) {
 
       <div className="post-body">
         <h3 className="title">{title}</h3>
-        <img className="media" src={media} alt={title} />
+        {body && <p className="text">{body}</p>}
+        {media && <img className="media" src={media} alt={title} />}
       </div>
 
       <footer className="post-footer">

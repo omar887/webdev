@@ -1,10 +1,11 @@
 const express = require("express");
 const scripts = require("posts_scripts")
 const verifytoken = require("server/Authentication/authenticate.js")
-app.use(express.json());
-const app = express()
 
-app.get("/posts/:postid" , async (req , res) => {
+const app = express()
+app.use(express.json());
+
+app.get("/posts/:postid" ,verifytoken, async (req , res) => {
     try{
         const post = await scripts.getbyId(req.params.postid);
         
@@ -24,22 +25,19 @@ app.get("/posts/:postid" , async (req , res) => {
 app.post("/posts" ,verifytoken , async (req , res) => {
     try{
        
-        const {comm_id, title, image_url } = req.body
+        const {comm_id, title, body, image_url } = req.body
         
-        const user_id = req.user.user_id;
+        const user_id = req.user.id;
         
-        if (!comm_id || !title) {
+        if (!comm_id || !title?.trim()) {
           return res.status(400).json({ error: "comm_id and title are required" });
         }
-        
-        thing = {
-            comm_id : comm_id,
-            user_id : user_id,
-            title : title,
-            image_url : image_url,
+
+        if (!body?.trim() && !image_url) {
+          return res.status(400).json({ error: "must have some content" });
         }
-        
-        await scripts.create(comm_id , user_id , title , image_url);
+
+        const thing = await scripts.create(comm_id , user_id , body , title , image_url);
         
         res.status(201).json(thing);
 
@@ -50,25 +48,25 @@ app.post("/posts" ,verifytoken , async (req , res) => {
 
 }); // post a new post
 
-app.patch("/posts/:postid", auth, async (req, res) => {
+app.patch("/posts/:postid", verifytoken, async (req, res) => {
   try {
     const postId = req.params.postid;
-    const { title, image_url} = req.body;
+    const { title, body, image_url} = req.body;
 
     if (title === undefined && image_url === undefined) {
       return res.status(400).json({ error: "Nothing to update" });
     }
 
-    const existing = await scripts.getbyId(postId);
-    if (!existing) {
-      return res.status(404).json({ error: "Post not found" });
+    const OwnerID = await scripts.getOwnerId(postId);
+    if (OwnerID === null) {
+        return res.status(404).json({ error: "Post not found" });
     }
 
-    if (existing.user_id !== req.user.id) {
-      return res.status(403).json({ error: "You can only edit your own posts" });
+    if (String(OwnerID) !== String(req.user.id)) {
+        return res.status(403).json({ error: "You can only edit your own posts" });
     }
 
-    const updated = await scripts.update(postId, { title, image_url });
+    const updated = await scripts.update(postId, { title,body, image_url });
 
     res.status(200).json(updated);
   } catch (err) {
@@ -77,24 +75,26 @@ app.patch("/posts/:postid", auth, async (req, res) => {
   }
 }); //update a post
 
-app.delete("/posts/:postid" , async (req , res) => {
+app.delete("/posts/:postid" , verifytoken, async (req , res) => {
     try{
         
         const post_id = req.params.postid
 
-        const existing = await scripts.getbyId(postId);
-        if (!existing) {
+        const OwnerID = await scripts.getOwnerId(post_id);
+        if (OwnerID === null) {
             return res.status(404).json({ error: "Post not found" });
         }
 
-        if (existing.user_id !== req.user.id) {
+        if (String(OwnerID) !== String(req.user.id)) {
             return res.status(403).json({ error: "You can only delete your own posts" });
         }
         
-        await scripts.delete(postid);
-        
-        res.status(204);
-
+        let val = await scripts.deletePost(post_id);
+        if(val){
+        res.status(204).end();
+        }else{
+            res.status(404).json({error:"item not found"})
+        }
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
