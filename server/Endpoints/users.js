@@ -1,7 +1,7 @@
 const express = require("express")
 const verifytoken = require("../Authentication/authenticate")
 const { publicu } = require("../Authentication/user")
-const users = require("../db/users.db")
+const users = require("../Database_scripts/users")
 
 const router = express.Router()
 
@@ -16,7 +16,7 @@ router.patch("/me/username", verifytoken, async (req, res) => {
         return res.status(400).json({ error: "invalid input" })
     }
     try {
-        const user = await users.updateUsername(req.user.id, username)
+        const user = await users.updateusername(req.user.id, username)
         res.json({ user: publicu(user) })
     } catch (err) {
         if (err.code === "23505") {
@@ -25,7 +25,6 @@ router.patch("/me/username", verifytoken, async (req, res) => {
         throw err
     }
 })
-
 router.patch("/me/avatar", verifytoken, async (req, res) => {
     if (!req.body) {
         return res.status(400).json({ error: "invalid input" })
@@ -34,7 +33,7 @@ router.patch("/me/avatar", verifytoken, async (req, res) => {
     if (typeof avatarUrl !== "string") {
         return res.status(400).json({ error: "invalid input" })
     }
-    const user = await users.updateAvatar(req.user.id, avatarUrl)
+    const user = await users.updateavatar(req.user.id, avatarUrl)
     res.json({ user: publicu(user) })
 })
 
@@ -46,12 +45,12 @@ router.patch("/me/banner", verifytoken, async (req, res) => {
     if (typeof bannerUrl !== "string") {
         return res.status(400).json({ error: "invalid input" })
     }
-    const user = await users.updateBanner(req.user.id, bannerUrl)
+    const user = await users.updatebanner(req.user.id, bannerUrl)
     res.json({ user: publicu(user) })
 })
 
 router.get("/:username", async (req, res) => {
-    const user = await users.findUserByUsername(req.params.username)
+    const user = await users.finduserbyusername(req.params.username)
     if (!user) {
         return res.status(404).json({ error: "user not found" })
     }
@@ -59,20 +58,20 @@ router.get("/:username", async (req, res) => {
 })
 
 router.get("/:username/posts", async (req, res) => {
-    const user = await users.findUserByUsername(req.params.username)
+    const user = await users.finduserbyusername(req.params.username)
     if (!user) {
         return res.status(404).json({ error: "user not found" })
     }
-    const posts = await users.getPostsByAuthor(user.id)
+    const posts = await users.getpostsbyauthor(user.id)
     res.json({ posts })
 })
 
 router.get("/:username/comments", async (req, res) => {
-    const user = await users.findUserByUsername(req.params.username)
+    const user = await users.finduserbyusername(req.params.username)
     if (!user) {
         return res.status(404).json({ error: "user not found" })
     }
-    const comments = await users.getCommentsByAuthor(user.id)
+    const comments = await users.getcommentsbyauthor(user.id)
     res.json({ comments })
 })
 
