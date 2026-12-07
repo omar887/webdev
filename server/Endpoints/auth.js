@@ -3,8 +3,8 @@ const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const verifytoken = require("../Authentication/authenticate")
 const {injecttoken,cleartoken,hash}  = require("../Authentication/inject")
-const users = require("../db/users.db")
-const refreshTokens = require("../db/refreshTokens.db")
+const users = require("../Database_scripts/users")
+const refreshtokens = require("../Database_scripts/refreshtoken")
 const {publicu} = require("../Authentication/user")
 
 const router = express.Router()
@@ -27,7 +27,14 @@ router.post("/register", async (req, res) => {
         return res.status(400).json({ error:"invalid input"})
     }
     const password_has =await bcrypt.hash(password, 12)
-    const user =await users.createUser(username, email, password_has)
+    let user
+    try{
+    user =await users.createuser(username, email, password_has)}
+    catch(err){
+        if(err.code==="23505"){
+            return res.status(400).json({error:"usernmae or email taken"})
+        }
+    }
     await injecttoken(res, user)
     res.status(201).json({ user:publicu(user) })
 })
@@ -39,7 +46,7 @@ router.post("/login", async (req, res) => {
     if (typeof email !== "string"||typeof password !== "string") {
         return res.status(400).json({error: "invalid input" })
     }
-    const user =await users.findUserByEmail(email)
+    const user =await users.finduserbyemail(email)
     if (!user) {
         return res.status(401).json({error:"wrong email or password"})
     }
@@ -62,14 +69,14 @@ router.post("/refresh", async (req, res) => {
         cleartoken(res)
         return res.status(401).json({ error: "notgood" })
     }
-    const r = await refreshTokens.findRefreshToken(hash(oldtoken))
+    const r = await refreshtokens.findrefreshtoken(hash(oldtoken))
     if (!r) {
         cleartoken(res)
         return res.status(401).json({ error: "used" })
     }
 
-    await refreshTokens.deleteRefreshToken(hash(oldtoken))
-    const user = await users.findUserById(data.id)
+    await refreshtokens.deleterefreshtoken(hash(oldtoken))
+    const user = await users.finduserbyid(data.id)
 
     await injecttoken(res, user)
     res.json({ result: true })
@@ -77,13 +84,13 @@ router.post("/refresh", async (req, res) => {
 router.post("/logout", async (req, res) => {
     const token = req.cookies.refreshtoken
     if (token) {
-        await refreshTokens.deleteRefreshToken(hash(token))
+        await refreshtokens.deleterefreshtoken(hash(token))
     }
     cleartoken(res)
     res.json({ result: true })
 })
 router.get("/me", verifytoken, async (req, res) => {
-    const user = await users.findUserById(req.user.id)
+    const user = await users.finduserbyid(req.user.id)
     if (!user) {
         return res.status(401).json({ error: "not good" })
     }
