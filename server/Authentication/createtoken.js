@@ -1,18 +1,19 @@
+require("dotenv").config()
 const jwt = require("jsonwebtoken")
-function createaccesstoken(user,admin){
+function createaccesstoken(id,admin){
     const data ={
-        userid :user.userid,
+        id :id,
         isadmin:admin
     }
-    const token = jwt.sign(data,secretaccesskey,{expiresIn:"15m",algorithm:"HS256"})
+    const token = jwt.sign(data,process.env.ACCESS_SECRET,{expiresIn:"15m",algorithm:"HS256"})
     return token
 }
-function createrefreshtoken(user,admin){
+function createrefreshtoken(id,admin){
         const data ={
-        userid :user.userid,
+        id :id,
         isadmin:admin
     }
-        const token = jwt.sign(data,secretrefreshkey,{expiresIn:"7d",algorithm:"HS256"})
+        const token = jwt.sign(data,process.env.REFRESH_SECRET,{expiresIn:"7d",algorithm:"HS256"})
     return token
 
 

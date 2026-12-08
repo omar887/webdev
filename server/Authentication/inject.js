@@ -1,0 +1,40 @@
+const crypto = require("crypto")
+const { createaccesstoken, createrefreshtoken } = require("./createtoken")
+const { savedbrefresh } = require("../Database_scripts/refreshtoken")
+function hash(token){
+    return crypto.createHash("sha256").update(token).digest("hex")
+}
+async function injecttoken(res,user) {
+    const access = createaccesstoken(user.id,user.isadmin)
+    const refresh = createrefreshtoken(user.id,user.isadmin)
+    await savedbrefresh(user.id,hash(refresh))
+    res.cookie("accesstoken", access, {
+        httpOnly: true,
+        secure: false,
+        path: "/",
+        maxAge:7*24*60*60*1000
+    })
+    res.cookie("refreshtoken", refresh, {
+        httpOnly: true,
+        secure: false,
+        path: "/auth",
+        maxAge:7*24*60*60*1000
+    })
+
+
+}
+function cleartoken(res){
+    res.clearCookie("accesstoken", {
+        httpOnly: true,
+        secure: false,  
+        path: "/"
+    })
+
+    res.clearCookie("refreshtoken", {
+        httpOnly: true,
+        secure: false,
+        path: "/auth"
+    })
+}
+
+module.exports = {injecttoken,cleartoken,hash}
