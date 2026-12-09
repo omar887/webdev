@@ -1,13 +1,11 @@
 const express = require("express");
-const scripts = require("posts_scripts")
-const verifytoken = require("server/Authentication/authenticate.js")
+const scripts = require("../Database_scripts/posts_scripts")
+const verifytoken = require("../Authentication/authenticate")
 
-const app = express()
-app.use(express.json());
-
-app.get("/posts/:postid" ,verifytoken, async (req , res) => {
+const app = express.Router() 
+app.get("/posts/:postid" , async (req , res) => {
     try{
-        const post = await scripts.getbyId(req.params.postid);
+        const post = await scripts.getById(req.params.postid);
         
         if (!post) {
             return res.status(404).json({ error: "Post not found" });
@@ -37,7 +35,7 @@ app.post("/posts" ,verifytoken , async (req , res) => {
           return res.status(400).json({ error: "must have some content" });
         }
 
-        const thing = await scripts.create(comm_id , user_id , body , title , image_url);
+        const thing = await scripts.create(comm_id, user_id, title, body, image_url);
         
         res.status(201).json(thing);
 
@@ -100,3 +98,5 @@ app.delete("/posts/:postid" , verifytoken, async (req , res) => {
         res.status(500).json({ error: "Internal server error" });
     }
 }); // delete a post yes
+
+module.exports=app
