@@ -16,13 +16,26 @@ function buildCommentTree(flat) {
     return roots;
 }
 
-function onVote(p){
-  console.log(p)
-}
-
 function PostComments(){
   const { postId } = useParams();
   const [comments, setComments] = useState([]);
+
+  function updateComment(list, id, data) {
+    return list.map(c =>
+      c.id === id ? { ...c, upvotes: data.upvotes, currentVote: data.currentVote } : c
+    );
+  }
+
+  async function onVote(commentId, clicked, current) {
+    const voted = current === clicked ? 0 : clicked;
+    try {
+        const res = await api.post(`/comments/${commentId}/vote`, { voted });
+        setComments(prev => updateComment(prev, commentId, res.data));
+    } catch (err) {
+        console.error(err);
+    }
+  }
+
   useEffect(() => {
     api.get(`/posts/${postId}/comments`)
       .then((res) => setComments(res.data))
@@ -36,6 +49,7 @@ function App() {
   return (
     <Routes>
       <Route path="/posts/:postId/comments" element={<PostComments />} />
+      {/* <Route path="/comments/:id" element={<PostComments />} /> */}
     </Routes>
   )
 }

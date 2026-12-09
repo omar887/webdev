@@ -21,18 +21,6 @@ function timeAgo(dateString) {
 }
 
 export default function Comment({ comment, onVote }){
-
-    async function vote(isUpvote){
-        try {
-            const res = await api.post(`/comments/${comment.id}/vote`,{isUpvote});
-            onVote(res.data)
-        } catch (err) {
-            console.error(err);
-        }
-    }
-
-    console.log(comment.replies.length)
-
     return (
         <li className="comment">
             <div className="left">
@@ -46,12 +34,12 @@ export default function Comment({ comment, onVote }){
                 <p className="body">{comment.body}</p>
                 <div className="panel">
                     <div className="small-panel">
-                        <button onClick={() => vote(true)}>
+                        <button onClick={() => onVote(comment.id, 1, comment.currentVote)}>
                             <img src={upvote} className="normal"/>
                             <img src={upvoteHover} className="hover"/>
                         </button>
                         <p className="vote-count">{comment.upvotes}</p>
-                        <button onClick={() => vote(false)}>
+                        <button onClick={() => onVote(comment.id, -1, comment.currentVote)}>
                             <img src={downvote} className="normal"/>
                             <img src={downvoteHover} className="hover"/>
                         </button>
