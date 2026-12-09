@@ -53,12 +53,20 @@ app.get("/posts/:postid/comments", async (req,res) => {
     }
 })
 
-app.post("/posts/:postid/comments", (req,res) => {
-    try{
+app.post("/posts/:postid/comments", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
 
-    } catch (err){
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
     }
 })
 
@@ -86,21 +94,37 @@ app.get("/comments/:id", async (req,res) => {
     }
 })
 
-app.patch("/comments/:id", (req,res) => {
-    try{
+app.patch("/comments/:id", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
 
-    } catch (err){
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
     }
 })
 
-app.delete("/comments/:id", (req,res) => {
-    try{
-        
-    } catch (err){
+app.delete("/comments/:id", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
         console.error(err);
         res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
     }
 })
 
@@ -113,15 +137,23 @@ app.post("/comments/:id/vote", async (req,res) => {
         const comment_id = req.params.id
         const { voted } = req.body;
         
-        await client.query(
-            `
-            INSERT INTO user_interaction_comments (user_id, comment_id, voted)
-            VALUES ($1, $2, $3)
-            ON CONFLICT (user_id, comment_id)
-            DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
-            `,
-            [user_id, comment_id, voted]
-        );
+        if (voted === 0){
+            await client.query(
+                `DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2`,
+                [user_id, comment_id]
+            );
+        }
+        else{
+            await client.query(
+                `
+                INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+                VALUES ($1, $2, $3)
+                ON CONFLICT (user_id, comment_id)
+                DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
+                `,
+                [user_id, comment_id, voted]
+            );
+        }
 
         const { rows } = await client.query(
             `

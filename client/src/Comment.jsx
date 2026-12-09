@@ -1,9 +1,8 @@
 import placeholder from './assets/mariplush.jpg'
 import upvote from './assets/reddit-upvote-light.png'
-import upvoteHover from './assets/reddit-upvote.png'
+import upvoteFill from './assets/reddit-upvote.png'
 import downvote from './assets/reddit-downvote-light.png'
-import downvoteHover from './assets/reddit-downvote.png'
-import api from './api/axios'
+import downvoteFill from './assets/reddit-downvote.png'
 import CommentList from './CommentList'
 
 function timeAgo(dateString) {
@@ -35,19 +34,19 @@ export default function Comment({ comment, onVote }){
                 <div className="panel">
                     <div className="small-panel">
                         <button onClick={() => onVote(comment.id, 1, comment.currentVote)}>
-                            <img src={upvote} className="normal"/>
-                            <img src={upvoteHover} className="hover"/>
+                            <img src={comment.currentVote === 1 ? upvoteFill : upvote} className="normal"/>
+                            <img src={upvoteFill} className="hover"/>
                         </button>
                         <p className="vote-count">{comment.upvotes}</p>
                         <button onClick={() => onVote(comment.id, -1, comment.currentVote)}>
-                            <img src={downvote} className="normal"/>
-                            <img src={downvoteHover} className="hover"/>
+                            <img src={comment.currentVote === -1 ? downvoteFill : downvote} className="normal"/>
+                            <img src={downvoteFill} className="hover"/>
                         </button>
                     </div>
                     <div className='small-panel'>
                         <button>
                             <img src={downvote} className="normal"/>
-                            <img src={downvoteHover} className="hover"/>
+                            <img src={downvoteFill} className="hover"/>
                         </button>
                         <p className='reply-label'>Reply</p>
                     </div>
