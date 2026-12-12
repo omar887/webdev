@@ -1,39 +1,41 @@
-const express = require("express");
-const app = express();
-const scripts = require("../Database_scripts/community_scripts")
-app.use(express.json());
 
-app.get("/communities", async (req, res) => {
+
+
+const express = require("express");
+const scripts = require("../Database_scripts/community_scripts");
+const verifytoken = require("../Authentication/authenticate");
+app.use(express.json());
+const router = express.Router();
+
+app.get("/communities",verifytoken, async (req, res) => {
     res.json(  {communities: await scripts.getAllCommunities()})
 });
-app.get("/communities/:id",(req,res)=>{
-    const id= req.params.id
-    res.json({
-        images:"url must be here",
-        
-    })
-});
-app.get("/communities/:id/posts", (req, res) => {
+router.get("/communities/:id", verifytoken, async (req, res) => {
     const id = req.params.id;
 
-    res.json({
-        posts: [
-            {
-                id: "post-1",
-                title: "Best games this year",
-                body: "What is your favorite game?",
-                score: 15
-            },
-            {
-                id: "post-2",
-                title: "Gaming setup",
-                body: "Here is my new setup",
-                score: 20
-            }
-        ]
-    });
+    const community = await scripts.getCommunityById(id);
+
+    if (!community) {
+        return res.status(404).json({
+            error: "Community not found"
+        });
+    }
+
+    res.json({ community });
 });
-app.get("/communities/:id/members",(req,res)=>{
+router.get("/communities/:id/posts", verifytoken, async (req, res) => {
+    const id = req.params.id;
+    const community = await scripts.getCommunityById(id);
+    if (!community) {
+        return res.status(404).json({
+            error: "Community not found"
+        });
+    }
+    const posts = await scripts.getCommunityPosts(id);
+    res.json({ posts });
+
+
+});get("/communities/:id/members",(req,res)=>{
     const id= req.params.id
     res.json({
         members:[
@@ -43,13 +45,13 @@ app.get("/communities/:id/members",(req,res)=>{
 });
 
 
-app.post("/communities",(req,res)=>{
+router.post("/communities",(req,res)=>{
     const {name,title,descripton,creator,visibility,is_nsfw} = req.body
     res.json({message: "created successfully"})
 });
 app.post
 
-app.post("/communities/:id/members", (req, res) => {
+router.post("/communities/:id/members", (req, res) => {
     const id = req.params.id;
 
     res.json({
@@ -59,7 +61,7 @@ app.post("/communities/:id/members", (req, res) => {
     });
 });
 
-app.patch("/communities/:id", (req, res) => {
+router.patch("/communities/:id", (req, res) => {
     const id = req.params.id;
 
     const {
@@ -74,14 +76,14 @@ app.patch("/communities/:id", (req, res) => {
         message: "Community update data received"
     });
 });
-app.delete("/communities/:id", (req, res) => {
+router.delete("/communities/:id", (req, res) => {
     const id = req.params.id;
 
     res.json({
         message: "Community deletion request received"
     });
 });
-app.delete("/communities/:id/members/me", (req, res) => {//ask omar abt the me 
+router.delete("/communities/:id/members/me", (req, res) => {//ask omar abt the me 
     const id = req.params.id;
 
     res.json({
@@ -89,3 +91,4 @@ app.delete("/communities/:id/members/me", (req, res) => {//ask omar abt the me
         member_count: 100
     });
 });
+module.exports = router;
