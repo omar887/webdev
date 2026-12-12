@@ -1,26 +1,136 @@
-const pool = require("./pool")
-//implementing the function that gets all communities
-async function getAllCommunities(){
-    const result = await pool.query("select * from community")
-    return result.rows
-};
-
-async function getCommunityById(id) {
+const pool = require("./pool");
+async function getAllCommunities(userId = null) {
     const result = await pool.query(
-        "SELECT * FROM community WHERE id = $1",
-        [id]
+        `SELECT * FROM community
+         WHERE visibility <> 'private' OR creator = $1
+         OR id IN (SELECT community_id FROM community_members WHERE user_id = $1)`,
+        [userId]
     );
-
+    return result.rows;
+}
+async function getCommunityById(id, userId = null) {
+    const result = await pool.query(
+        `SELECT * FROM community WHERE id = $1
+         AND (visibility <> 'private' OR creator = $2
+         OR id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
     return result.rows[0];
+}
+async function getCommunityPosts(id, userId = null) {
+    const result = await pool.query(
+        `SELECT posts.* FROM posts
+         JOIN community ON posts.community_id = community.id
+         WHERE community.id = $1
+         AND (community.visibility <> 'private' OR community.creator = $2
+         OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
+    return result.rows;
+}
+async function getCommunityMembers(id, userId = null) {
+    const result = await pool.query(
+        `SELECT community_members.user_id, users.username, users.avatar_url,
+                community_members.role, community_members.joined_at
+         FROM community_members
+         JOIN users ON community_members.user_id = users.id
+         JOIN community ON community_members.community_id = community.id
+         WHERE community.id = $1
+         AND (community.visibility <> 'private' OR community.creator = $2
+         OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
+    return result.rows;
+}
+
+async function createCommunity(name, title, description, creator, visibility = "public", is_nsfw = false, image = null) {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `INSERT INTO community
+             (name, title, description, creator, visibility, is_nsfw, image)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+            [name, title, description, creator, visibility, is_nsfw, image]
+        );
+
+        const id = result.rows[0].id;
+        await client.query(
+        "INSERT INTO community_members (community_id, user_id, role) VALUES ($1, $2, 'admin')",[id, creator]);
+        const community = await client.query(
+         "SELECT * FROM community WHERE id = $1",
+            [id]
+        );
+        await client.query("COMMIT");
+        return community.rows[0];
+    } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+
+async function joinCommunity(id, userId) {
+    const result = await pool.query(
+        `INSERT INTO community_members (community_id, user_id)
+         SELECT id, $2 FROM community
+         WHERE id = $1
+         AND (visibility <> 'private' OR creator = $2)
+         AND NOT EXISTS (
+             SELECT * FROM community_bans
+             WHERE community_id = $1 AND user_id = $2
+             AND (expires_at IS NULL OR expires_at > NOW())
+         )
+         ON CONFLICT (community_id, user_id) DO NOTHING`,
+        [id, userId]
+    );
+    return result.rowCount;
 };
 
-async function getCommunityPosts(id) {
-const reulst = await pool.query("select * from posts where community_id =$1",[id])
-const posts = reulst.rows
-return posts
+async function updateCommunity(id, userId, title, description, visibility, is_nsfw, image) {
+    const result = await pool.query(
+        `UPDATE community
+         SET title = COALESCE($3, title),
+             description = CASE WHEN $8 THEN $4 ELSE description END,
+             visibility = COALESCE($5, visibility),
+             is_nsfw = COALESCE($6, is_nsfw),
+             image = CASE WHEN $9 THEN $7 ELSE image END
+         WHERE id = $1 AND creator = $2 RETURNING *`,
+        [id, userId, title, description, visibility, is_nsfw, image,
+         description !== undefined, image !== undefined]
+    );
+    return result.rows[0];
 }
-module.exports={
+
+async function deleteCommunity(id, userId) {
+    const result = await pool.query(
+        "DELETE FROM community WHERE id = $1 AND creator = $2 RETURNING id",
+        [id, userId]
+    );
+    return result.rows[0];
+}
+
+async function leaveCommunity(id, userId) {
+    const result = await pool.query(
+        `DELETE FROM community_members
+         WHERE community_id = $1 AND user_id = $2
+         AND community_id IN (SELECT id FROM community WHERE creator <> $2)
+         RETURNING *`,
+        [id, userId]
+    );
+    return result.rows[0];
+}
+module.exports = {
     getAllCommunities,
     getCommunityById,
-    getCommunityPosts
+    getCommunityPosts,
+    getCommunityMembers,
+    createCommunity,
+    joinCommunity,
+    updateCommunity,
+    deleteCommunity,
+    leaveCommunity
 };
