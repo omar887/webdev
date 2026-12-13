@@ -43,5 +43,4 @@ async function deletePost(post_id) {
     );
 
     return res.rowCount > 0;
-
 }
