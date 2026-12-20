@@ -1,33 +1,30 @@
 const express = require("express")
-const cors = require("cors");
+const verifytoken = require("../Authentication/authenticate")
+const pool = require("../Database_scripts/pool")
 
-const app = express()
-app.use(express.json());
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
-
-require('dotenv').config();
-const { Pool } = require('pg');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const router = express.Router()
 
 async function buildComment(row){
     const result = await pool.query('SELECT * FROM users WHERE id = $1', [row.user_id]);
     const user = result.rows[0];
-    cur = {}
+    const deleted = row.deleted_at != null
+    const cur = {}
     cur.id = row.id
-    cur.username = user.username
-    cur.body = row.body
+    // deleted comments stay in the list so their replies keep a parent
+    cur.username = deleted ? "[deleted]" : user.username
+    cur.body = deleted ? "[deleted]" : row.body
     cur.created_at = row.created_at
     cur.upvotes = row.score
     cur.parent_id = row.parent_id
-    cur.currentVote = row.currentVote
+    cur.currentVote = Number(row.userVote ?? 0) // trying to fix the name mismatch lol
     return cur;
 }
 
-app.get("/posts/:postid/comments", async (req,res) => {
+router.get("/posts/:postid/comments", verifytoken, async (req,res) => {
     try{
         
-        loggedUserId = 1
-        postid = req.params.postid
+        const loggedUserId = req.user.id
+        const postid = req.params.postid
 
         const { rows } = await pool.query(
             `
@@ -53,12 +50,12 @@ app.get("/posts/:postid/comments", async (req,res) => {
     }
 })
 
-app.post("/posts/:postid/comments", async (req,res) => {
+router.post("/posts/:postid/comments", verifytoken, async (req,res) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
 
-        const user_id = 1
+        const user_id = req.user.id
         const post_id = req.params.postid
         const { body, parent_id } = req.body;
 
@@ -99,10 +96,11 @@ app.post("/posts/:postid/comments", async (req,res) => {
     }
 })
 
-app.get("/comments/:id", async (req,res) => {
+router.get("/comments/:id", verifytoken, async (req,res) => {
     try{
 
-        id = req.params.id
+        const loggedUserId = req.user.id
+        const id = req.params.id
         const { rows } = await pool.query(
             `
             SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
@@ -123,12 +121,12 @@ app.get("/comments/:id", async (req,res) => {
     }
 })
 
-app.patch("/comments/:id", async (req,res) => {
+router.patch("/comments/:id", verifytoken, async (req,res) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
 
-        const user_id = 1
+        const user_id = req.user.id
         const comment_id = req.params.id
         const { body } = req.body;
 
@@ -152,12 +150,18 @@ app.patch("/comments/:id", async (req,res) => {
 
         const { rows } = await client.query(
             `
-            UPDATE comments
-            SET body = $1
-            WHERE id = $2
-            RETURNING *;
+            WITH updated AS (
+                UPDATE comments
+                SET body = $1
+                WHERE id = $2
+                RETURNING *
+            )
+            SELECT u.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM updated u
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = u.id AND v.user_id = $3;
             `,
-            [body, comment_id]
+            [body, comment_id, user_id]
         );
 
         await client.query("COMMIT");
@@ -172,12 +176,12 @@ app.patch("/comments/:id", async (req,res) => {
     }
 })
 
-app.delete("/comments/:id", async (req,res) => {
+router.delete("/comments/:id", verifytoken, async (req,res) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
 
-        const user_id = 1
+        const user_id = req.user.id
         const comment_id = req.params.id
 
         const existing = await client.query(
@@ -211,65 +215,64 @@ app.delete("/comments/:id", async (req,res) => {
     }
 })
 
-app.post("/comments/:id/vote", async (req,res) => {
-    const client = await pool.connect();
-    try {
-        await client.query("BEGIN");
+module.exports = router
 
-        const user_id = 1
-        const comment_id = req.params.id
-        const { voted } = req.body;
-        
-        if (voted === 0){
-            await client.query(
-                `DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2`,
-                [user_id, comment_id]
-            );
-        }
-        else{
-            await client.query(
-                `
-                INSERT INTO user_interaction_comments (user_id, comment_id, voted)
-                VALUES ($1, $2, $3)
-                ON CONFLICT (user_id, comment_id)
-                DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
-                `,
-                [user_id, comment_id, voted]
-            );
-        }
-
-        const { rows } = await client.query(
-            `
-            UPDATE comments
-            SET score = (
-                SELECT COALESCE(SUM(voted), 0)
-                FROM user_interaction_comments
-                WHERE comment_id = $1
-            )
-            WHERE id = $1
-            RETURNING score;
-            `,
-            [comment_id]
-        )
-
-        res.json({
-            "upvotes": rows[0].score,
-            "currentVote": voted
-        })
-
-        await client.query("COMMIT");
-    } catch (err) {
-        await client.query("ROLLBACK");
-        console.error(err);
-        res.status(500).json({ error: "Internal server error" });
-    } finally {
-        client.release();
-    }
-})
-
-app.listen(3000)
-
-console.log("ts active")
+// Duplicate of POST /comments/:commentId/vote in votes_endpoints.js, which is the one in use
+// app.post("/comments/:id/vote", verifytoken, async (req,res) => {
+//     const client = await pool.connect();
+//     try {
+//         await client.query("BEGIN");
+//
+//         const user_id = req.user.id
+//         const comment_id = req.params.id
+//         const { voted } = req.body;
+//         
+//         if (voted === 0){
+//             await client.query(
+//                 `DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2`,
+//                 [user_id, comment_id]
+//             );
+//         }
+//         else{
+//             await client.query(
+//                 `
+//                 INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+//                 VALUES ($1, $2, $3)
+//                 ON CONFLICT (user_id, comment_id)
+//                 DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
+//                 `,
+//                 [user_id, comment_id, voted]
+//             );
+//         }
+//
+//         const { rows } = await client.query(
+//             `
+//             UPDATE comments
+//             SET score = (
+//                 SELECT COALESCE(SUM(voted), 0)
+//                 FROM user_interaction_comments
+//                 WHERE comment_id = $1
+//             )
+//             WHERE id = $1
+//             RETURNING score;
+//             `,
+//             [comment_id]
+//         )
+//
+//         res.json({
+//             "upvotes": rows[0].score,
+//             "currentVote": voted
+//         })
+//
+//         await client.query("COMMIT");
+//     } catch (err) {
+//         await client.query("ROLLBACK");
+//         console.error(err);
+//         res.status(500).json({ error: "Internal server error" });
+//     } finally {
+//         client.release();
+//     }
+// })
 
 // To my first dummy value... I will never forget what you did for me...
 // [

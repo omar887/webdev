@@ -20,14 +20,14 @@ function PostComments(){
 
   function updateComment(list, id, data) {
     return list.map(c =>
-      c.id === id ? { ...c, upvotes: data.upvotes, currentVote: data.currentVote } : c
+      c.id === id ? { ...c, upvotes: data.score, currentVote: data.userVote } : c
     );
   }
 
   async function onVote(commentId, clicked, current) {
     const voted = current === clicked ? 0 : clicked;
     try {
-        const res = await api.post(`/comments/${commentId}/vote`, { voted });
+        const res = await api.post(`/api/comments/${commentId}/vote`, { value: voted });
         setComments(prev => updateComment(prev, commentId, res.data));
     } catch (err) {
         console.error(err);
@@ -35,7 +35,7 @@ function PostComments(){
   }
 
   useEffect(() => {
-    api.get(`/posts/${postId}/comments`)
+    api.get(`/api/posts/${postId}/comments`)
       .then((res) => setComments(res.data))
       .catch((err) => console.error(err));
   }, [postId]);

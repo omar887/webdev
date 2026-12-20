@@ -8,6 +8,7 @@ const { initSocket } = require("./Socket/socket");
 const authRouter = require("./Endpoints/auth");
 const votesRouter = require("./Endpoints/votes_endpoints");
 const chatRouter = require("./Endpoints/chat_endpoints");
+const commentRouter = require("./Endpoints/comment_endpoints");
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRouter);
 app.use("/api/conversations", chatRouter);
 app.use("/api", votesRouter);
+app.use("/api", commentRouter);
 
 const server = http.createServer(app);
 initSocket(server);
