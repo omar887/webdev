@@ -5,7 +5,7 @@ function okay(success){
     return success
 }
 async function notokay(failure){
-    if(failure.response.data.error=="expired" ){
+    if(failure.response?.data?.error=="expired" ){
         try{
             await api.post('/api/refreshtoken')
             return api(failure.config)

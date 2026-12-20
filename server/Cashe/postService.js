@@ -1,6 +1,6 @@
 const Cache = require("./cache.js")
 const redis = require("./client.js")
-const leaderboard = require("./leaderboard.js");
+const leaderboard = require("./leaderboards.js");
 const posts = require("../Database_scripts/posts_scripts.js")
 const votes = require("../Database_scripts/votes_scripts.js");
 
