@@ -18,7 +18,7 @@ function hotScore(score, createdAtMs) {
   return sign * order + seconds / 45000;
 }
 
-// post = { id, community_id, score, created_at, is_pinned }
+
 async function setPostHotScore(post) {
   const hot = hotScore(post.score, new Date(post.created_at).getTime());
   await posts.setHotScore(post.id, hot);            
@@ -37,12 +37,8 @@ async function setPostHotScore(post) {
     const m = redis.multi();
 
     for (const b of boards) {
-      if (post.is_pinned) {
-        m.zRem(b.key, post.id);                        // pinned posts stay off every board
-      } else {
-        m.zAdd(b.key, { score: b.score, value: post.id });
-        m.zRemRangeByRank(b.key, 0, -(MAX + 1));       // keep the top 5000 per board
-      }
+      m.zAdd(b.key, { score: b.score, value: post.id });
+      m.zRemRangeByRank(b.key, 0, -(MAX + 1));       
     }
     await m.exec();
   } catch (err) {
@@ -63,7 +59,7 @@ async function removePost(post) {
   } catch (err) { console.error(err); }
 }
 
-async function removeCommunity(communityId, postIds) {
+async function removeCommunity(communityId) {
     const postIds = await posts.getIdsByCommunity(communityId);  
     //i should call community deleltion from here                           
     //if the communitie arent fount i should return   

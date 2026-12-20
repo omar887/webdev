@@ -14,8 +14,9 @@ async function votePost(userId, postId, value, isUpvote) {
     await client.query("BEGIN");
 
     const postRes = await client.query(
-      "SELECT id, user_id, score FROM posts WHERE id = $1 FOR UPDATE",
+      "SELECT id, user_id, score, community_id, created_at, is_pinned FROM posts WHERE id = $1 FOR UPDATE",
       [postId]
+
     );
     const post = postRes.rows[0];
     if (!post) {
@@ -62,10 +63,15 @@ async function votePost(userId, postId, value, isUpvote) {
     );
     await client.query("COMMIT");
 
+
     return {
-      postId: post.id,
+      id: post.id,
       score: Number(updated.rows[0].score),
       userVote: newVote,
+      changed: delta !== 0,
+      community_id: post.community_id,
+      created_at: post.created_at,
+      is_pinned: post.is_pinned,
     };
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});

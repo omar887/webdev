@@ -17,14 +17,18 @@ async function getCommunityById(id, userId = null) {
     );
     return result.rows[0];
 }
-async function getCommunityPosts(id, userId = null) {
+async function getCommunityPosts(id, userId = null, postIds = null) {
     const result = await pool.query(
         `SELECT posts.* FROM posts
          JOIN community ON posts.community_id = community.id
          WHERE community.id = $1
          AND (community.visibility <> 'private' OR community.creator = $2
-         OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
-        [id, userId]
+              OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))
+         AND ($3::uuid[] IS NULL OR posts.id = ANY($3::uuid[]))
+         ORDER BY CASE WHEN $3::uuid[] IS NULL THEN 0
+                       ELSE array_position($3::uuid[], posts.id) END,
+                  posts.created_at DESC`,
+        [id, userId, postIds]
     );
     return result.rows;
 }
