@@ -66,15 +66,12 @@ router.post("/posts/:postId/vote", verifytoken, async (req, res) => {
       return res.status(404).json({ error: "Post not found" });
     }
 
-    return {
-      id: post.id,
-      score: Number(updated.rows[0].score),
-      userVote: newVote,
-      changed: delta !== 0,
-      community_id: post.community_id,
-      created_at: post.created_at,
-      is_pinned: post.is_pinned,
-    };
+    return res.json({
+      postId: result.id,
+      score: result.score,
+      userVote: result.userVote,
+      upvotes: result.score,
+    });
 
 
   } catch (err) {
