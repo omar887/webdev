@@ -1,0 +1,39 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import api from "./api/axios";
+
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.get("/api/auth/me").then((r) => r.data.user),
+    retry: false,
+  });
+}
+
+export default function Navbar() {
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const { data: me } = useMe();
+
+  function onSearch(e) {
+    e.preventDefault();
+    if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+  }
+
+  return (
+    <header className="navbar">
+      <Link to="/" className="nav-logo">reddit-clone</Link>
+
+      <form className="nav-search" onSubmit={onSearch}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" />
+      </form>
+
+      <div className="nav-right">
+        <Link to="/chat">Chat</Link>
+        {me ? <img className="nav-pfp" src={me.pfp || "/default-pfp.png"} alt="" />
+            : <Link to="/login">Log in</Link>}
+      </div>
+    </header>
+  );
+}
