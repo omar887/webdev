@@ -10,7 +10,44 @@
 .auth-form {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 20px;
-    background: var(--bg);
+    gap: 12px;
+    width: min(420px, 90vw);
+    padding: 32px;
+    font-size: 14px;
+    color: #eef1f3;
+    background: #0e1113;
+    border: 1px solid #2a3236;
+    border-radius: 16px;
+}
+
+.auth-form h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.auth-form input,
+.auth-form button {
+    padding: 8px 12px;
+    font: inherit;
+    border: 1px solid #2a3236;
+    border-radius: 999px;
+}
+
+.auth-form input {
+    color: #eef1f3;
+    background: #1c2226;
+    outline: none;
+}
+
+.auth-form button {
+    color: #ffffff;
+    background: #d93a00;
+    border-color: #d93a00;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-form button:disabled {
+    opacity: 0.6;
+    cursor: default;
 }

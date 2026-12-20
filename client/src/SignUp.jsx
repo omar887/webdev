@@ -29,7 +29,7 @@ function SignUp() {
     return (
         <div className="auth-overlay">
             <form className="auth-form" onSubmit={handleSubmit}>
-                <h1>Sign up</h1>
+                <h1>Sign Up</h1>
 
                 <input
                     type="text"
@@ -59,7 +59,7 @@ function SignUp() {
                 {error && <p>{error}</p>}
 
                 <button type="submit" disabled={loading}>
-                    {loading ? "Signing up..." : "Sign up"}
+                    {loading ? "Signing Up..." : "Sign Up"}
                 </button>
             </form>
         </div>

@@ -28,7 +28,7 @@ function LogIn() {
     return (
         <div className="auth-overlay">
             <form className="auth-form" onSubmit={handleSubmit}>
-                <h1>Log in</h1>
+                <h1>Log In</h1>
 
                 <input
                     type="email"
@@ -50,7 +50,7 @@ function LogIn() {
                 {error && <p>{error}</p>}
 
                 <button type="submit" disabled={loading}>
-                    {loading ? "Logging in..." : "Log in"}
+                    {loading ? "Logging In..." : "Log In"}
                 </button>
             </form>
         </div>
