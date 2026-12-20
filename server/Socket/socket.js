@@ -4,12 +4,17 @@ const jwt = require("jsonwebtoken");
 let io = null;
 
 function getCookie(cookieHeader, name) {
-  if (!cookieHeader) return null;
-  const part = cookieHeader
-    .split(";")
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(name + "="));
-  return part ? decodeURIComponent(part.slice(name.length + 1)) : null;
+  if (!cookieHeader) {
+    return null;
+  }
+  const parts = cookieHeader.split(";");
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i].trim();
+    if (part.startsWith(name + "=")) {
+      return decodeURIComponent(part.substring(name.length + 1));
+    }
+  }
+  return null;
 }
 
 function initSocket(httpServer) {
@@ -20,19 +25,21 @@ function initSocket(httpServer) {
     },
   });
 
-  io.use((socket, next) => {
-    const token =
-      socket.handshake.auth?.token ||
-      getCookie(socket.handshake.headers?.cookie, "accesstoken");
+  // check the login token before letting the socket connect
+  io.use(function (socket, next) {
+    let token = null;
+    if (socket.handshake.auth && socket.handshake.auth.token) {
+      token = socket.handshake.auth.token;
+    } else {
+      token = getCookie(socket.handshake.headers.cookie, "accesstoken");
+    }
 
     if (!token) {
       return next(new Error("Unauthorized"));
     }
 
     try {
-      const data = jwt.verify(token, process.env.ACCESS_SECRET, {
-        algorithms: ["HS256"],
-      });
+      const data = jwt.verify(token, process.env.ACCESS_SECRET, { algorithms: ["HS256"] });
       socket.userId = String(data.id);
       next();
     } catch (err) {
@@ -40,8 +47,9 @@ function initSocket(httpServer) {
     }
   });
 
-  io.on("connection", (socket) => {
-    socket.join(`user:${socket.userId}`);
+  // every user gets their own room, the server sends chat events there
+  io.on("connection", function (socket) {
+    socket.join("user:" + socket.userId);
   });
 
   return io;

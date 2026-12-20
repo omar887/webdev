@@ -3,7 +3,7 @@ const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const verifytoken = require("../Authentication/authenticate")
 const {injecttoken,cleartoken,hash}  = require("../Authentication/inject")
-const users = require("../Database_scripts/users")
+const users = require("../Database_scripts/user")
 const refreshtokens = require("../Database_scripts/refreshtoken")
 const {publicu} = require("../Authentication/user")
 
