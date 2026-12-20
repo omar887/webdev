@@ -1,0 +1,301 @@
+const express = require("express")
+const verifytoken = require("../Authentication/authenticate")
+const pool = require("../Database_scripts/pool")
+
+const router = express.Router()
+
+async function buildComment(row){
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [row.user_id]);
+    const user = result.rows[0];
+    const deleted = row.deleted_at != null
+    const cur = {}
+    cur.id = row.id
+    // deleted comments stay in the list so their replies keep a parent
+    cur.username = deleted ? "[deleted]" : user.username
+    cur.body = deleted ? "[deleted]" : row.body
+    cur.created_at = row.created_at
+    cur.upvotes = row.score
+    cur.parent_id = row.parent_id
+    cur.currentVote = Number(row.userVote ?? 0) // trying to fix the name mismatch lol
+    return cur;
+}
+
+router.get("/posts/:postid/comments", verifytoken, async (req,res) => {
+    try{
+        
+        const loggedUserId = req.user.id
+        const postid = req.params.postid
+
+        const { rows } = await pool.query(
+            `
+            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM comments c
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = c.id AND v.user_id = $1
+            WHERE c.post_id = $2;
+            `, [loggedUserId, postid]
+        );
+        // console.log(rows)
+
+        const ret = []
+        for(const row of rows){
+            ret.push(await buildComment(row))
+        }
+
+        res.json(ret)
+
+    } catch (err){
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+router.post("/posts/:postid/comments", verifytoken, async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = req.user.id
+        const post_id = req.params.postid
+        const { body, parent_id } = req.body;
+
+        if (!body?.trim()) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "body is required" });
+        }
+
+        if (parent_id) {
+            const parent = await client.query(
+                `SELECT id FROM comments WHERE id = $1 AND post_id = $2 AND deleted_at IS NULL`,
+                [parent_id, post_id]
+            );
+            if (parent.rowCount === 0) {
+                await client.query("ROLLBACK");
+                return res.status(404).json({ error: "Parent comment not found" });
+            }
+        }
+
+        const { rows } = await client.query(
+            `
+            INSERT INTO comments (post_id, user_id, parent_id, body)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *;
+            `,
+            [post_id, user_id, parent_id ?? null, body]
+        );
+
+        await client.query("COMMIT");
+
+        res.status(201).json(await buildComment(rows[0]))
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+router.get("/comments/:id", verifytoken, async (req,res) => {
+    try{
+
+        const loggedUserId = req.user.id
+        const id = req.params.id
+        const { rows } = await pool.query(
+            `
+            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM comments c
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = c.id AND v.user_id = $1
+            WHERE c.id = $2;
+            `, [loggedUserId, id]
+        );
+
+        const comment = rows[0]
+
+        res.json(await buildComment(comment))
+
+    } catch (err){
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+router.patch("/comments/:id", verifytoken, async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = req.user.id
+        const comment_id = req.params.id
+        const { body } = req.body;
+
+        if (!body?.trim()) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "body is required" });
+        }
+
+        const existing = await client.query(
+            `SELECT user_id FROM comments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+            [comment_id]
+        );
+        if (existing.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Comment not found" });
+        }
+        if (String(existing.rows[0].user_id) !== String(user_id)) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "You can only edit your own comments" });
+        }
+
+        const { rows } = await client.query(
+            `
+            WITH updated AS (
+                UPDATE comments
+                SET body = $1
+                WHERE id = $2
+                RETURNING *
+            )
+            SELECT u.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM updated u
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = u.id AND v.user_id = $3;
+            `,
+            [body, comment_id, user_id]
+        );
+
+        await client.query("COMMIT");
+
+        res.json(await buildComment(rows[0]))
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+router.delete("/comments/:id", verifytoken, async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = req.user.id
+        const comment_id = req.params.id
+
+        const existing = await client.query(
+            `SELECT user_id FROM comments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+            [comment_id]
+        );
+        if (existing.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Comment not found" });
+        }
+        if (String(existing.rows[0].user_id) !== String(user_id)) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "You can only delete your own comments" });
+        }
+
+        // soft delete so replies keep their parent
+        await client.query(
+            `UPDATE comments SET deleted_at = now() WHERE id = $1`,
+            [comment_id]
+        );
+
+        await client.query("COMMIT");
+
+        res.status(204).end()
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+module.exports = router
+
+// Duplicate of POST /comments/:commentId/vote in votes_endpoints.js, which is the one in use
+// app.post("/comments/:id/vote", verifytoken, async (req,res) => {
+//     const client = await pool.connect();
+//     try {
+//         await client.query("BEGIN");
+//
+//         const user_id = req.user.id
+//         const comment_id = req.params.id
+//         const { voted } = req.body;
+//         
+//         if (voted === 0){
+//             await client.query(
+//                 `DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2`,
+//                 [user_id, comment_id]
+//             );
+//         }
+//         else{
+//             await client.query(
+//                 `
+//                 INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+//                 VALUES ($1, $2, $3)
+//                 ON CONFLICT (user_id, comment_id)
+//                 DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
+//                 `,
+//                 [user_id, comment_id, voted]
+//             );
+//         }
+//
+//         const { rows } = await client.query(
+//             `
+//             UPDATE comments
+//             SET score = (
+//                 SELECT COALESCE(SUM(voted), 0)
+//                 FROM user_interaction_comments
+//                 WHERE comment_id = $1
+//             )
+//             WHERE id = $1
+//             RETURNING score;
+//             `,
+//             [comment_id]
+//         )
+//
+//         res.json({
+//             "upvotes": rows[0].score,
+//             "currentVote": voted
+//         })
+//
+//         await client.query("COMMIT");
+//     } catch (err) {
+//         await client.query("ROLLBACK");
+//         console.error(err);
+//         res.status(500).json({ error: "Internal server error" });
+//     } finally {
+//         client.release();
+//     }
+// })
+
+// To my first dummy value... I will never forget what you did for me...
+// [
+// {
+//     "id": 1,
+//     "username": "SigmaUser",
+//     "body": "sigma comment",
+//     "created_at": 100,
+//     "upvotes": 10
+// },
+// {
+//     "id": 2,
+//     "username": "NotSoSigmaUser",
+//     "body": "mid",
+//     "created_at": 200,
+//     "upvotes": -100
+// },
+// {
+//     "id": 3,
+//     "username": "D1GL@Z3R",
+//     "body": "YOU ARE SO RIGHT YOU ARE THE GOAT AHHHHHHHH~",
+//     "created_at": 100000,
+//     "upvotes": -420,
+//     "parent_id": 1
+// }
+// ]
