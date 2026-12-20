@@ -1,16 +1,19 @@
-
 import chat from "./assets/chat.png";
-import "./Post.css";
+import Votes from "./Votes";
+import "./Posts.css";
 
 function Post(props) {
-    const username = props.username
-    const user_pfp = props.user_pfp
-    const title = props.title
-    const body = props.body
-    const media = props.media
-    const created_at = props.created_at
-    const votes = props.votes
-    const comments_number = props.comments_number
+  const post_id = props.id ?? props.post_id;
+  const username = props.username;
+  const user_pfp = props.user_pfp;
+  const title = props.title;
+  const body = props.body;
+  const media = props.media;
+  const created_at = props.created_at;
+  const votes = props.votes ?? 0;
+  const user_vote = props.user_vote ?? 0;
+  const comments_number = props.comments_number;
+
   return (
     <article className="post">
       <header className="post-header">
@@ -27,13 +30,15 @@ function Post(props) {
       </div>
 
       <footer className="post-footer">
-        <div className="footer-button votes">
-          <button type="button">▲</button>
-          <span>{votes}</span>
-          <button type="button">▼</button>
-        </div>
+        <Votes
+          type="post"
+          id={post_id}
+          initialVotes={votes}
+          initialVote={user_vote}
+          onVoteChange={props.onVoteChange}
+        />
 
-        <button type="button" className="button">
+        <button type="button" className="footer-button">
           <img src={chat} alt="" width="16" /> {comments_number}
         </button>
 
@@ -44,4 +49,3 @@ function Post(props) {
 }
 
 export default Post;
-

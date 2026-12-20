@@ -100,3 +100,5 @@ router.delete("/posts/:postid" , verifytoken, async (req , res) => {
         res.status(500).json({ error: "Internal server error" });
     }
 }); // delete a post yes
+
+module.exports=app
