@@ -1,7 +1,7 @@
 const express = require('express')
 const verifytoken = require('../Authentication/authenticate')
 const embeddings = require('../Database_scripts/embeddings')
-const { embed } = require('../AI/embed')
+const { embded } = require('../AI/embed')
 const router = express.Router()
 
 router.get('/posts/:postid/similar',async (req,res)=>{
@@ -14,7 +14,7 @@ router.get('/posts/:postid/similar',async (req,res)=>{
 })
 router.get('/search/semantic',async (req,res) =>{
     try{
-        const vector = embed(req.query.q,'RETRIEVAL_QUERY')
+        const vector = await embded(req.query.q,'RETRIEVAL_QUERY')
         const posts = await embeddings.searchpostsbyvector(vector,20)
         res.json(posts)
 

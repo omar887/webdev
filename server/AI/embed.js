@@ -1,4 +1,4 @@
-require('dotenv').config
+require('dotenv').config()
 const {GoogleGenAI} = require("@google/genai")
 const ai = new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY})
 
@@ -29,12 +29,11 @@ const response = await ai.models.embedContent({
     return normalize(response.embeddings[0].values)
 }
 
-function cleantext(text){
-    if(!post.body){
-        return("error")
+function cleantext(post){
+    let text = post.title
+    if (post.body) {
+        text = text + "\n\n" + post.body
     }
-    else {
-        text = text +"\n\n"+post.body
-    }
+    return text
 }
 module.exports={embded,cleantext}

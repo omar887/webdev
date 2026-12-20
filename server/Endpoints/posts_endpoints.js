@@ -1,7 +1,7 @@
 const express = require("express");
 const scripts = require("../Database_scripts/posts_scripts")
 const verifytoken = require("../Authentication/authenticate")
-const { publish } = require("../Queue/publish")
+const { publish } = require("../Queue/wrapper")
 
 const app = express.Router() 
 app.get("/posts/:postid" , async (req , res) => {
@@ -53,7 +53,7 @@ app.patch("/posts/:postid", verifytoken, async (req, res) => {
     const postId = req.params.postid;
     const { title, body, image_url} = req.body;
 
-    if (title === undefined && image_url === undefined) {
+    if (title === undefined && body==undefined&& image_url === undefined ) {
       return res.status(400).json({ error: "Nothing to update" });
     }
 

@@ -31,7 +31,7 @@ async function getforyouposts(userid, limit = 15) {
         join posts p on p.id = e.post_id 
         where e.post_id not in (select post_id from user_interaction_posts where user_id = $1) 
         order by e.embedding <=> (select avg(e2.embedding) from user_interaction_posts u 
-        join post_embeddings e2 on e2.post_id = u.post_id where u.user_id = $1 and u.vote = 1) limit $2`,
+        join post_embeddings e2 on e2.post_id = u.post_id where u.user_id = $1 and u.voted = 1) limit $2`,
         [userid, limit]
     )
     return result.rows

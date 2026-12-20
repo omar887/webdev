@@ -3,7 +3,7 @@ const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const verifytoken = require("../Authentication/authenticate")
 const {injecttoken,cleartoken,hash}  = require("../Authentication/inject")
-const users = require("../Database_scripts/users")
+const users = require("../Database_scripts/user")
 const refreshtokens = require("../Database_scripts/refreshtoken")
 const {publicu} = require("../Authentication/user")
 
@@ -34,6 +34,7 @@ router.post("/register", async (req, res) => {
         if(err.code==="23505"){
             return res.status(400).json({error:"usernmae or email taken"})
         }
+        throw err
     }
     await injecttoken(res, user)
     res.status(201).json({ user:publicu(user) })
