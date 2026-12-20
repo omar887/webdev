@@ -1,11 +1,13 @@
 const express = require("express");
-const scripts = require("../Database_scripts/posts_scripts")
-const verifytoken = require("../Authentication/authenticate")
+const scripts = require("../Cashe/postService.js");
+const verifytoken = require("../Authentication/authenticate.js")
 
-const app = express.Router() 
-app.get("/posts/:postid" , async (req , res) => {
+const router = express.Router();
+router.use(express.json());
+
+router.get("/posts/:postid" ,verifytoken, async (req , res) => {
     try{
-        const post = await scripts.getById(req.params.postid);
+        const post = await scripts.getPost(req.params.postid);
         
         if (!post) {
             return res.status(404).json({ error: "Post not found" });
@@ -20,7 +22,7 @@ app.get("/posts/:postid" , async (req , res) => {
 
 }); // get a specific post
 
-app.post("/posts" ,verifytoken , async (req , res) => {
+router.post("/posts" ,verifytoken , async (req , res) => {
     try{
        
         const {comm_id, title, body, image_url } = req.body
@@ -35,7 +37,7 @@ app.post("/posts" ,verifytoken , async (req , res) => {
           return res.status(400).json({ error: "must have some content" });
         }
 
-        const thing = await scripts.create(comm_id, user_id, title, body, image_url);
+        const thing = await scripts.createPost(comm_id, user_id, title, body, image_url);
         
         res.status(201).json(thing);
 
@@ -46,7 +48,7 @@ app.post("/posts" ,verifytoken , async (req , res) => {
 
 }); // post a new post
 
-app.patch("/posts/:postid", verifytoken, async (req, res) => {
+router.patch("/posts/:postid", verifytoken, async (req, res) => {
   try {
     const postId = req.params.postid;
     const { title, body, image_url} = req.body;
@@ -64,7 +66,7 @@ app.patch("/posts/:postid", verifytoken, async (req, res) => {
         return res.status(403).json({ error: "You can only edit your own posts" });
     }
 
-    const updated = await scripts.update(postId, { title,body, image_url });
+    const updated = await scripts.updatePost(postId, { title, body, image_url });
 
     res.status(200).json(updated);
   } catch (err) {
@@ -73,7 +75,7 @@ app.patch("/posts/:postid", verifytoken, async (req, res) => {
   }
 }); //update a post
 
-app.delete("/posts/:postid" , verifytoken, async (req , res) => {
+router.delete("/posts/:postid" , verifytoken, async (req , res) => {
     try{
         
         const post_id = req.params.postid
