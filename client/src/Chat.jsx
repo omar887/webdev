@@ -6,7 +6,7 @@ import "./Chat.css";
 // add message only if it is not already in the list
 function addIfNew(list, msg) {
     for (let i = 0; i < list.length; i++) {
-        if (list[i].id === msg.id) {
+        if (String(list[i].id) === String(msg.id)) {
             return list;
         }
     }
@@ -17,7 +17,7 @@ export default function Chat() {
     const [me, setMe] = useState(null);
     const [loading, setLoading] = useState(true);
     const [conversations, setConversations] = useState([]);
-    const [activeId, setActiveId] = useState(null);
+    const [activeChat, setActiveChat] = useState(null);
     const [messages, setMessages] = useState([]);
     const [hasMore, setHasMore] = useState(false);
     const [usernameInput, setUsernameInput] = useState("");
@@ -26,6 +26,7 @@ export default function Chat() {
     const [sending, setSending] = useState(false);
 
     const bottomRef = useRef(null);
+    const activeId = activeChat ? activeChat.id : null;
 
     async function loadConversations() {
         try {
@@ -37,19 +38,21 @@ export default function Chat() {
         }
     }
 
-    async function openConversation(convId) {
-        setActiveId(convId);
+    async function openConversation(chatObj) {
+        setActiveChat(chatObj);
         setMessages([]);
         setHasMore(false);
         setError("");
 
         try {
-            const res = await api.get("/api/conversations/" + convId + "/messages");
+            const res = await api.get("/api/conversations/" + chatObj.id + "/messages");
             setMessages(res.data.messages);
             setHasMore(res.data.hasMore);
 
-            await api.post("/api/conversations/" + convId + "/read");
-            loadConversations();
+            if (res.data.messages.length > 0) {
+                await api.post("/api/conversations/" + chatObj.id + "/read");
+                loadConversations();
+            }
         } catch (err) {
             console.error(err);
             setError("Failed to load messages");
@@ -102,18 +105,19 @@ export default function Chat() {
                 setError("Live connection lost. Refresh the page.");
             }
 
-            function onNewConversation() {
-                loadConversations();
-            }
-
             async function onNewMessage(msg) {
-                if (msg.conversationId === activeId) {
+                let peerId = msg.senderId;
+                if (String(msg.senderId) === String(me.id)) {
+                    peerId = msg.receiverId;
+                }
+
+                if (activeId && String(peerId) === String(activeId)) {
                     setMessages(function (prev) {
                         return addIfNew(prev, msg);
                     });
 
                     if (String(msg.senderId) !== String(me.id)) {
-                        await api.post("/api/conversations/" + msg.conversationId + "/read").catch(function () { });
+                        await api.post("/api/conversations/" + peerId + "/read").catch(function () { });
                     }
                 }
                 loadConversations();
@@ -125,14 +129,12 @@ export default function Chat() {
 
             socket.on("connect", onConnect);
             socket.on("connect_error", onConnectError);
-            socket.on("new_conversation", onNewConversation);
             socket.on("new_message", onNewMessage);
             socket.on("conversation_read", onConversationRead);
 
             return function () {
                 socket.off("connect", onConnect);
                 socket.off("connect_error", onConnectError);
-                socket.off("new_conversation", onNewConversation);
                 socket.off("new_message", onNewMessage);
                 socket.off("conversation_read", onConversationRead);
             };
@@ -165,9 +167,17 @@ export default function Chat() {
 
         try {
             const res = await api.post("/api/conversations", { username: name });
+            const conv = res.data.conversation;
             setUsernameInput("");
-            await loadConversations();
-            openConversation(res.data.conversation.id);
+            setConversations(function (prev) {
+                for (let i = 0; i < prev.length; i++) {
+                    if (String(prev[i].id) === String(conv.id)) {
+                        return prev;
+                    }
+                }
+                return [conv].concat(prev);
+            });
+            openConversation(conv);
         } catch (err) {
             if (err.response && err.response.data && err.response.data.error) {
                 setError(err.response.data.error);
@@ -183,9 +193,8 @@ export default function Chat() {
         }
 
         try {
-            const oldestTime = messages[0].createdAt;
             const res = await api.get("/api/conversations/" + activeId + "/messages", {
-                params: { before: oldestTime },
+                params: { beforeId: messages[0].id },
             });
             setMessages(function (prev) {
                 return res.data.messages.concat(prev);
@@ -222,14 +231,6 @@ export default function Chat() {
         setSending(false);
     }
 
-    // find the currently open conversation object
-    let activeChat = null;
-    for (let i = 0; i < conversations.length; i++) {
-        if (conversations[i].id === activeId) {
-            activeChat = conversations[i];
-        }
-    }
-
     if (loading) {
         return <div className="chat-page">Loading chat...</div>;
     }
@@ -261,7 +262,7 @@ export default function Chat() {
                     {conversations.length === 0 && <p className="chat-empty">No chats yet</p>}
                     {conversations.map(function (c) {
                         let itemClass = "chat-item";
-                        if (c.id === activeId) {
+                        if (activeId && String(c.id) === String(activeId)) {
                             itemClass = "chat-item active";
                         }
 
@@ -271,16 +272,14 @@ export default function Chat() {
                                 type="button"
                                 className={itemClass}
                                 onClick={function () {
-                                    openConversation(c.id);
+                                    openConversation(c);
                                 }}
                             >
                                 <div className="chat-item-row">
                                     <span className="chat-peer">u/{c.peerUsername}</span>
                                     {c.hasUnread && <span className="chat-dot" />}
                                 </div>
-                                <div className="chat-preview">
-                                    {c.lastMessage || "No messages yet"}
-                                </div>
+                                <div className="chat-preview">{c.lastMessage || "No messages yet"}</div>
                             </button>
                         );
                     })}
