@@ -1,6 +1,9 @@
 const express = require("express");
 const verifytoken = require("../Authentication/authenticate");
 const votes = require("../Database_scripts/votes_scripts");
+const post_service = require("../Cashe/postService.js");
+
+
 
 const router = express.Router();
 
@@ -58,17 +61,19 @@ router.post("/posts/:postId/vote", verifytoken, async (req, res) => {
       return res.status(400).json({ error: "value must be 1, -1, or 0" });
     }
 
-    const result = await votes.votePost(req.user.id, postId, input.value, input.isUpvote);
+    const result = await post_service.votePost(req.user.id, postId, input.value, input.isUpvote);
     if (!result) {
       return res.status(404).json({ error: "Post not found" });
     }
 
     return res.json({
-      postId: result.postId,
+      postId: result.id,
       score: result.score,
       userVote: result.userVote,
       upvotes: result.score,
     });
+
+
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });

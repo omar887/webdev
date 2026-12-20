@@ -27,12 +27,12 @@ async function updatebanner(id,banner_url) {
     const result = await pool.query('update users set banner_url = $2 where id = $1 returning *',[id,banner_url])
     return result.rows[0]
 }
-async function getpostsbyauthor(author_id) {
-    const result = await pool.query('select * from posts where author_id = $1 order by created_at desc',[author_id])
+async function getpostsbyauthor(user_id) {
+    const result = await pool.query('select * from posts where user_id = $1 order by created_at desc',[user_id])
     return result.rows
 }
-async function getcommentsbyauthor(author_id) {
-    const result = await pool.query('select * from comments where author_id = $1 order by created_at desc',[author_id])
+async function getcommentsbyauthor(user_id) {
+    const result = await pool.query('select * from comments where user_id = $1 order by created_at desc',[user_id])
     return result.rows
 }
 module.exports = {
