@@ -59,8 +59,37 @@ app.post("/posts/:postid/comments", async (req,res) => {
         await client.query("BEGIN");
 
         const user_id = 1
+        const post_id = req.params.postid
+        const { body, parent_id } = req.body;
+
+        if (!body?.trim()) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "body is required" });
+        }
+
+        if (parent_id) {
+            const parent = await client.query(
+                `SELECT id FROM comments WHERE id = $1 AND post_id = $2 AND deleted_at IS NULL`,
+                [parent_id, post_id]
+            );
+            if (parent.rowCount === 0) {
+                await client.query("ROLLBACK");
+                return res.status(404).json({ error: "Parent comment not found" });
+            }
+        }
+
+        const { rows } = await client.query(
+            `
+            INSERT INTO comments (post_id, user_id, parent_id, body)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *;
+            `,
+            [post_id, user_id, parent_id ?? null, body]
+        );
 
         await client.query("COMMIT");
+
+        res.status(201).json(await buildComment(rows[0]))
     } catch (err) {
         await client.query("ROLLBACK");
         console.error(err);
@@ -100,8 +129,40 @@ app.patch("/comments/:id", async (req,res) => {
         await client.query("BEGIN");
 
         const user_id = 1
+        const comment_id = req.params.id
+        const { body } = req.body;
+
+        if (!body?.trim()) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({ error: "body is required" });
+        }
+
+        const existing = await client.query(
+            `SELECT user_id FROM comments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+            [comment_id]
+        );
+        if (existing.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Comment not found" });
+        }
+        if (String(existing.rows[0].user_id) !== String(user_id)) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "You can only edit your own comments" });
+        }
+
+        const { rows } = await client.query(
+            `
+            UPDATE comments
+            SET body = $1
+            WHERE id = $2
+            RETURNING *;
+            `,
+            [body, comment_id]
+        );
 
         await client.query("COMMIT");
+
+        res.json(await buildComment(rows[0]))
     } catch (err) {
         await client.query("ROLLBACK");
         console.error(err);
@@ -117,8 +178,30 @@ app.delete("/comments/:id", async (req,res) => {
         await client.query("BEGIN");
 
         const user_id = 1
+        const comment_id = req.params.id
+
+        const existing = await client.query(
+            `SELECT user_id FROM comments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+            [comment_id]
+        );
+        if (existing.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ error: "Comment not found" });
+        }
+        if (String(existing.rows[0].user_id) !== String(user_id)) {
+            await client.query("ROLLBACK");
+            return res.status(403).json({ error: "You can only delete your own comments" });
+        }
+
+        // soft delete so replies keep their parent
+        await client.query(
+            `UPDATE comments SET deleted_at = now() WHERE id = $1`,
+            [comment_id]
+        );
 
         await client.query("COMMIT");
+
+        res.status(204).end()
     } catch (err) {
         await client.query("ROLLBACK");
         console.error(err);
