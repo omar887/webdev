@@ -7,8 +7,9 @@ import './SearchPage.css'
 
 const TYPES = [
   { value: 'posts', label: 'Posts' },
-  { value: 'comments', label: 'Comments' },
   { value: 'communities', label: 'Communities' },
+  { value: 'users', label: 'Users' },
+  { value: 'comments', label: 'Comments' },
   { value: 'all', label: 'All' },
 ]
 
@@ -208,15 +209,19 @@ export default function SearchPage() {
             </div>
 
             <h2>
-              <Link to={item.permalink || '#'}>{item.title ?? 'Comment'}</Link>
+              <Link to={item.permalink || '#'}>
+                {item.type === 'user' ? `u/${item.title}` : item.type === 'community' ? `r/${item.title}` : (item.title ?? 'Comment')}
+              </Link>
             </h2>
 
             {/* snippet is escaped server-side; only <mark> markers survive (see formatSnippet). */}
-            <p className="snippet" dangerouslySetInnerHTML={{ __html: item.snippet }} />
+            {item.type !== 'user' && (
+              <p className="snippet" dangerouslySetInnerHTML={{ __html: item.snippet }} />
+            )}
 
             <div className="result-stats">
-              <span>{item.score} points</span>
-              <span>{item.comment_count} comments</span>
+              <span>{item.score} {item.type === 'community' ? 'members' : item.type === 'user' ? 'karma' : 'points'}</span>
+              {item.type === 'post' && <span>{item.comment_count} comments</span>}
               {item.flair && <span className="flair">{item.flair}</span>}
             </div>
           </li>

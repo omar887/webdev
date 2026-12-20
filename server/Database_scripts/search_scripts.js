@@ -4,7 +4,7 @@
 
 const crypto = require("crypto");
 const { pool } = require("../db");
-const { isEmbeddingConfigured, embedQuery, toPgVector } = require("./embeddings");
+const { isEmbeddingConfigured, embedQuery, toPgVector } = require("./search_embeddings_client");
 
 const CANDIDATE_CAP = 1000;
 const VECTOR_CANDIDATE_CAP = 200;
@@ -16,7 +16,8 @@ const CONTENT_TYPES = Object.freeze({
   posts: ["post"],
   comments: ["comment"],
   communities: ["community"],
-  all: ["post", "comment", "community"],
+  users: ["user"],
+  all: ["post", "comment", "community", "user"],
 });
 
 const SORTS = Object.freeze(["relevance", "hot", "top", "new", "comments"]);
@@ -226,12 +227,19 @@ function buildSearchSql({ ranker, relaxed, hasText, sort }) {
     : "websearch_to_tsquery('english', $1)";
 
   // BM25 needs the raw text (to_tsvector), native ranking uses the parsed tsquery.
-  const rankExpr =
+  // Users and communities also score on prefix/trigram similarity so typos & partial names work.
+  const baseRankExpr =
     ranker === "bm25"
       ? "-(d.tsv <@> to_bm25query(to_tsvector('english', $1), 'search_documents_bm25'))"
       : "ts_rank_cd('{0.1,0.2,0.4,1.0}'::float4[], d.tsv, q.tsq, 32)";
 
-  const matchExpr = hasText ? "d.tsv @@ q.tsq" : "TRUE";
+  const rankExpr = hasText
+    ? `GREATEST(${baseRankExpr}, CASE WHEN d.doc_type IN ('user', 'community') AND d.title IS NOT NULL THEN similarity(d.title, $1)::double precision ELSE 0::double precision END)`
+    : baseRankExpr;
+
+  const matchExpr = hasText
+    ? `(d.tsv @@ q.tsq OR (d.doc_type IN ('user', 'community') AND d.title IS NOT NULL AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)))`
+    : "TRUE";
 
   const retrievalOrder =
     sort === "hot" ? "d.hot_score DESC, d.doc_id DESC"
@@ -298,6 +306,8 @@ SELECT s.doc_type, s.doc_id, s.post_id, s.community_id, s.community_name,
        CASE WHEN s.doc_type = 'community'
             THEN ts_headline('english', coalesce(s.body, s.title, ''), (SELECT tsq FROM q),
                              'StartSel=<mark>,StopSel=</mark>,MaxWords=30,MinWords=8,ShortWord=3')
+            WHEN s.doc_type = 'user'
+            THEN coalesce(s.title, s.author_name, '')
             WHEN s.doc_type = 'post'
             THEN ts_headline('english', coalesce(nullif(s.body, ''), s.title, ''), (SELECT tsq FROM q),
                              'StartSel=<mark>,StopSel=</mark>,MaxWords=35,MinWords=10,ShortWord=3')
@@ -312,33 +322,53 @@ SELECT s.doc_type, s.doc_id, s.post_id, s.community_id, s.community_name,
 `;
 }
 
+// Unified 768-dim vector search over shared `post_embeddings` (owned with origin/rabbitmq)
+// and `community_embeddings`. Users are intentionally excluded (lexical + trigram only).
+// Both branches join `search_documents` so private/restricted communities stay hidden.
 const VECTOR_SEARCH_SQL = `
-SELECT d.doc_type, d.doc_id, d.post_id, d.community_id, d.community_name,
-       d.author_id, d.author_name, d.title, d.body, d.url, d.flair,
-       d.score, d.comment_count, d.hot_score, d.created_at, d.is_nsfw,
-       (1.0 - (se.embedding <=> $1::vector))::double precision AS sort_key,
-       CASE WHEN d.doc_type = 'community'
-            THEN coalesce(d.body, d.title, '')
-            WHEN d.doc_type = 'post'
-            THEN coalesce(nullif(d.body, ''), d.title, '')
-            ELSE coalesce(d.body, '')
+WITH candidates AS (
+    SELECT d.doc_type, d.doc_id, d.post_id, d.community_id, d.community_name,
+           d.author_id, d.author_name, d.title, d.body, d.url, d.flair,
+           d.score, d.comment_count, d.hot_score, d.created_at, d.is_nsfw,
+           (pe.embedding <=> $1::vector)::double precision AS dist
+      FROM post_embeddings pe
+      JOIN search_documents d
+        ON d.doc_type = 'post' AND d.doc_id = pe.post_id::text
+     WHERE d.doc_type = ANY($2::text[])
+    UNION ALL
+    SELECT d.doc_type, d.doc_id, d.post_id, d.community_id, d.community_name,
+           d.author_id, d.author_name, d.title, d.body, d.url, d.flair,
+           d.score, d.comment_count, d.hot_score, d.created_at, d.is_nsfw,
+           (ce.embedding <=> $1::vector)::double precision AS dist
+      FROM community_embeddings ce
+      JOIN search_documents d
+        ON d.doc_type = 'community' AND d.doc_id = ce.community_id::text
+     WHERE d.doc_type = ANY($2::text[])
+)
+SELECT c.doc_type, c.doc_id, c.post_id, c.community_id, c.community_name,
+       c.author_id, c.author_name, c.title, c.body, c.url, c.flair,
+       c.score, c.comment_count, c.hot_score, c.created_at, c.is_nsfw,
+       (1.0 - c.dist)::double precision AS sort_key,
+       CASE WHEN c.doc_type = 'community'
+            THEN coalesce(c.body, c.title, '')
+            WHEN c.doc_type = 'post'
+            THEN coalesce(nullif(c.body, ''), c.title, '')
+            ELSE coalesce(c.body, '')
        END AS snippet
-  FROM search_embeddings se
-  JOIN search_documents d USING (doc_type, doc_id)
- WHERE d.doc_type = ANY($2::text[])
-   AND ($3::text IS NULL OR lower(d.community_name) = lower($3))
-   AND ($4::text IS NULL OR lower(d.author_name) = lower($4))
-   AND ($5::timestamptz IS NULL OR d.created_at >= $5)
-   AND ($6::boolean IS NULL OR d.is_nsfw = $6)
-   AND ($7::text IS NULL OR d.title ILIKE '%' || $7 || '%' ESCAPE '\\')
-   AND ($8::text IS NULL OR d.body ILIKE '%' || $8 || '%' ESCAPE '\\')
-   AND ($9::text IS NULL OR (d.url IS NOT NULL AND d.url ILIKE '%' || $9 || '%' ESCAPE '\\'))
-   AND ($10::text IS NULL OR d.flair ILIKE '%' || $10 || '%' ESCAPE '\\')
+  FROM candidates c
+ WHERE ($3::text IS NULL OR lower(c.community_name) = lower($3))
+   AND ($4::text IS NULL OR lower(c.author_name) = lower($4))
+   AND ($5::timestamptz IS NULL OR c.created_at >= $5)
+   AND ($6::boolean IS NULL OR c.is_nsfw = $6)
+   AND ($7::text IS NULL OR c.title ILIKE '%' || $7 || '%' ESCAPE '\\')
+   AND ($8::text IS NULL OR c.body ILIKE '%' || $8 || '%' ESCAPE '\\')
+   AND ($9::text IS NULL OR (c.url IS NOT NULL AND c.url ILIKE '%' || $9 || '%' ESCAPE '\\'))
+   AND ($10::text IS NULL OR c.flair ILIKE '%' || $10 || '%' ESCAPE '\\')
    AND ($11::boolean IS NULL
-        OR ($11 = true AND d.url IS NULL)
-        OR ($11 = false AND d.url IS NOT NULL))
-   AND ($12::text IS NULL OR (d.url IS NOT NULL AND d.url ~* $12))
- ORDER BY se.embedding <=> $1::vector ASC, d.doc_id DESC
+        OR ($11 = true AND c.url IS NULL)
+        OR ($11 = false AND c.url IS NOT NULL))
+   AND ($12::text IS NULL OR (c.url IS NOT NULL AND c.url ~* $12))
+ ORDER BY c.dist ASC, c.doc_id DESC
  LIMIT $13::int;
 `;
 
@@ -349,6 +379,17 @@ SELECT c.name::text AS label, 'community' AS kind, c.member_count AS weight,
  WHERE c.visibility = 'public'
    AND (lower(c.name::text) LIKE lower($1) || '%' OR c.name::text % $1)
  ORDER BY (lower(c.name::text) LIKE lower($1) || '%') DESC, sim DESC, c.member_count DESC
+ LIMIT $2::int;
+`;
+
+const SUGGEST_USERS_SQL = `
+SELECT d.title AS label, 'user' AS kind, d.score AS weight,
+       similarity(d.title, $1) AS sim
+  FROM search_documents d
+ WHERE d.doc_type = 'user'
+   AND d.title IS NOT NULL
+   AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)
+ ORDER BY starts_with(lower(d.title), lower($1)) DESC, sim DESC, d.score DESC
  LIMIT $2::int;
 `;
 
@@ -384,6 +425,7 @@ function mapRow(row) {
     rank: Number(row.sort_key),
     permalink: row.doc_type === "post" ? `/posts/${row.doc_id}`
       : row.doc_type === "community" ? `/r/${row.community_name}`
+      : row.doc_type === "user" ? `/u/${row.author_name || row.title}`
       : row.post_id ? `/posts/${row.post_id}#comment-${row.doc_id}` : null,
   };
   if (row.matchType) mapped.matchType = row.matchType;
@@ -584,7 +626,16 @@ async function searchPosts(input) {
     return formatResponse(parsed, output, { mode: "lexical", fallback: false });
   }
 
-  // Hybrid or semantic mode
+  // Hybrid or semantic mode (users are always lexical + trigram only)
+  if (parsed.type === "users") {
+    const output = await runLexicalSearch(parsed, input, fp);
+    return formatResponse(parsed, output, {
+      mode: "lexical",
+      fallback: true,
+      fallbackReason: "users_lexical_only",
+    });
+  }
+
   if (!parsed.text) {
     const output = await runLexicalSearch(parsed, input, fp);
     return formatResponse(parsed, output, {
@@ -679,13 +730,14 @@ async function suggest(rawQuery, rawLimit) {
   const cached = suggestCache.get(key);
   if (cached && cached.expires > Date.now()) return cached.value;
 
-  const [communities, titles] = await Promise.all([
+  const [communities, users, titles] = await Promise.all([
     pool.query(SUGGEST_COMMUNITIES_SQL, [q, limit]),
+    pool.query(SUGGEST_USERS_SQL, [q, limit]),
     pool.query(SUGGEST_TITLES_SQL, [q, limit]),
   ]);
 
   const seen = new Set();
-  const value = [...communities.rows, ...titles.rows]
+  const value = [...communities.rows, ...users.rows, ...titles.rows]
     .sort((a, b) => (Number(b.sim) - Number(a.sim)) || (Number(b.weight) - Number(a.weight)))
     .filter((row) => {
       const dedupe = row.label.toLowerCase();

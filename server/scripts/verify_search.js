@@ -168,14 +168,49 @@ async function main() {
     const { rows } = await client.query("SELECT search_reindex() AS documents");
     console.log(`[verify] reindexed ${rows[0].documents} documents`);
 
-    await checkAsync("search_documents populated for post, comment, community", async () => {
+    await checkAsync("search_documents populated for post, comment, community, user", async () => {
       const { rows: counts } = await client.query(
         `SELECT doc_type, COUNT(*)::int AS cnt FROM search_documents GROUP BY doc_type`
       );
       const map = Object.fromEntries(counts.map((r) => [r.doc_type, r.cnt]));
-      for (const dt of ["post", "comment", "community"]) {
+      for (const dt of ["post", "comment", "community", "user"]) {
         assert((map[dt] ?? 0) > 0, `expected search_documents rows for ${dt}, got ${map[dt] ?? 0}`);
       }
+    });
+
+    await checkAsync("type=users works with lexical/prefix/trigram and never leaks email/password_hash", async () => {
+      const { rows: [sampleUser] } = await client.query(`SELECT username::text AS u FROM users ORDER BY id LIMIT 1`);
+      const prefix = sampleUser.u.slice(0, 3);
+      const res = await searchPosts({ q: prefix, type: "users", limit: 5 });
+      assert(res.results.length > 0, `expected user match for prefix "${prefix}"`);
+      for (const row of res.results) {
+        assert(row.type === "user", `expected doc_type 'user', got ${row.type}`);
+        assert(!("email" in row) && !("password_hash" in row), "user result leaked private fields");
+        assert(row.permalink.startsWith("/u/"), `expected /u/ permalink, got ${row.permalink}`);
+      }
+      const semFallback = await searchPosts({ q: prefix, type: "users", mode: "semantic", limit: 5 });
+      assert(semFallback.mode === "lexical" && semFallback.fallback === true, "expected semantic user search to fall back to lexical");
+    });
+
+    await checkAsync("shared 768-dim post_embeddings & community_embeddings SQL path executes", async () => {
+      const { rows: dims } = await client.query(
+        `SELECT c.relname AS tbl, format_type(a.atttypid, a.atttypmod) AS col_type
+           FROM pg_attribute a JOIN pg_class c ON a.attrelid = c.oid
+          WHERE c.relname IN ('post_embeddings', 'community_embeddings') AND a.attname = 'embedding'`
+      );
+      const dimMap = Object.fromEntries(dims.map((r) => [r.tbl, r.col_type]));
+      assert(dimMap.post_embeddings === "vector(768)", `post_embeddings type mismatch: ${dimMap.post_embeddings}`);
+      assert(dimMap.community_embeddings === "vector(768)", `community_embeddings type mismatch: ${dimMap.community_embeddings}`);
+
+      const zeroVec = `[${new Array(768).fill(0).join(",")}]`;
+      const { rows } = await client.query(
+        `SELECT d.doc_type, d.doc_id
+           FROM post_embeddings pe
+           JOIN search_documents d ON d.doc_type = 'post' AND d.doc_id = pe.post_id::text
+          ORDER BY pe.embedding <=> $1::vector LIMIT 1`,
+        [zeroVec]
+      );
+      assert(Array.isArray(rows), "post_embeddings join failed");
     });
 
     const { rows: sample } = await client.query(
@@ -183,7 +218,7 @@ async function main() {
     );
     const term = (sample[0]?.title || "test").split(/\s+/)[0];
 
-    for (const type of ["posts", "comments", "communities", "all"]) {
+    for (const type of ["posts", "comments", "communities", "users", "all"]) {
       for (const sort of ["relevance", "hot", "top", "new", "comments"]) {
         const started = Date.now();
         const result = await searchPosts({ q: term, type, sort, limit: 5 });
