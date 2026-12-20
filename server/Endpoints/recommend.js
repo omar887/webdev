@@ -12,6 +12,7 @@ router.get('/posts/:postid/similar',async (req,res)=>{
         res.status(400).json({error:err.message})
     }
 })
+
 router.get('/search/semantic',async (req,res) =>{
     try{
         const vector = await embded(req.query.q,'RETRIEVAL_QUERY')
