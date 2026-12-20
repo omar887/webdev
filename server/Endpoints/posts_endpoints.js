@@ -1,6 +1,7 @@
 const express = require("express");
 const scripts = require("../Database_scripts/posts_scripts")
 const verifytoken = require("../Authentication/authenticate")
+const { publish } = require("../Queue/publish")
 
 const app = express.Router() 
 app.get("/posts/:postid" , async (req , res) => {
@@ -36,6 +37,7 @@ app.post("/posts" ,verifytoken , async (req , res) => {
         }
 
         const thing = await scripts.create(comm_id, user_id, title, body, image_url);
+         publish("post.created", { postId: thing.id });
         
         res.status(201).json(thing);
 
@@ -65,6 +67,7 @@ app.patch("/posts/:postid", verifytoken, async (req, res) => {
     }
 
     const updated = await scripts.update(postId, { title,body, image_url });
+    publish("post.updated", { postId: postId });
 
     res.status(200).json(updated);
   } catch (err) {
@@ -89,6 +92,7 @@ app.delete("/posts/:postid" , verifytoken, async (req , res) => {
         
         let val = await scripts.deletePost(post_id);
         if(val){
+        publish("post.deleted", { postId: post_id });
         res.status(204).end();
         }else{
             res.status(404).json({error:"item not found"})
