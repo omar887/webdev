@@ -23,11 +23,7 @@ async function create(comm_id , user_id , title , body , image_url) {
      
 async function update(post_id , { title,body, image_url })  {
 
-<<<<<<< HEAD
-    const res = await pool.query("UPDATE posts SET title = COALESCE($1, title), body = COALESCE($2, body),url = COALESCE($3, url)  WHERE  id = $4 returning *;" , [title , body , image_url ,post_id ]);
-=======
     const res = await pool.query("UPDATE posts  SET title = COALESCE($1, title), body = COALESCE($2, body),url = COALESCE($3, url)  WHERE  id = $4 returning *;" , [title , body , image_url ,post_id ]);
->>>>>>> origin
     return res.rows[0]?? null;
     
 }
@@ -49,7 +45,6 @@ async function deletePost(post_id) {
     return res.rowCount > 0;
 }
 
-<<<<<<< HEAD
 async function setHotScore(id, hot) {
   await pool.query("UPDATE posts SET hot_score = $1 WHERE id = $2", [hot, id]);
 }
@@ -87,14 +82,11 @@ async function getBoardRows(column, communityId, limit) {
 
   const { rows } = await pool.query(
     `SELECT p.id, ${col} AS score
-     FROM posts p JOIN communities c ON c.id = p.community_id
+     FROM posts p JOIN community  c ON c.id = p.community_id
      WHERE ${where}
      ORDER BY ${col} DESC LIMIT $1`,
     params
   );
   return rows;
 }
-=======
-}
-module.exports = { getById, create, update, getOwnerId, deletePost }
->>>>>>> origin
+module.exports = { getById, create, update, getOwnerId, deletePost, setHotScore, getHotScores, getIdsByCommunity, getBoardRows }

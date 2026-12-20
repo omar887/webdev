@@ -1,6 +1,6 @@
 const Cache = require("./cache.js")
 const redis = require("./client.js")
-const leaderboard = require("./leaderboard.js");
+const leaderboard = require("./leaderboards.js");
 const posts = require("../Database_scripts/posts_scripts.js")
 const votes = require("../Database_scripts/votes_scripts.js");
 
@@ -44,11 +44,11 @@ async function votePost(userId, postId, value, isUpvote) {
 
     try {
       await leaderboard.setPostHotScore({
-        id: result.postId,
-        community_id: result.communityId,
+        id: result.id,
+        community_id: result.community_id,
         score: result.score,
-        created_at: result.createdAt,
-        is_pinned: result.isPinned,
+        created_at: result.created_at,
+        is_pinned: result.is_pinned,
       });
     } catch (err) {
       console.error("Leaderboard sync failed:", err);

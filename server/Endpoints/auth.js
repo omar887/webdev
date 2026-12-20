@@ -34,6 +34,7 @@ router.post("/register", async (req, res) => {
         if(err.code==="23505"){
             return res.status(400).json({error:"usernmae or email taken"})
         }
+        throw err
     }
     await injecttoken(res, user)
     res.status(201).json({ user:publicu(user) })
