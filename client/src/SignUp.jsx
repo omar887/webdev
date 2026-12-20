@@ -7,8 +7,8 @@ function SignUp() {
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [touched, setTouched] = useState({});
-    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -31,14 +31,18 @@ function SignUp() {
             if (!password) return "Please fill out this field.";
             if (password.length < 8 || password.length > 72) return "Invalid password.";
         }
+        if (field === "confirmPassword") {
+            if (!confirmPassword) return "Please fill out this field.";
+            if (confirmPassword !== password) return "Passwords do not match.";
+        }
         return "";
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
 
-        if (fieldError("username") || fieldError("email") || fieldError("password")) {
-            setTouched({ username: true, email: true, password: true });
+        if (fieldError("username") || fieldError("email") || fieldError("password") || fieldError("confirmPassword")) {
+            setTouched({ username: true, email: true, password: true, confirmPassword: true });
             return;
         }
 
@@ -96,8 +100,7 @@ function SignUp() {
 
                 <div className="auth-field">
                     <input
-                        type={showPassword ? "text" : "password"}
-                        className="auth-password"
+                        type="password"
                         aria-label="Password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -108,15 +111,24 @@ function SignUp() {
                             Password <span className="auth-required">*</span>
                         </span>
                     )}
-                    <button
-                        type="button"
-                        className="auth-toggle"
-                        onClick={() => setShowPassword((s) => !s)}
-                    >
-                        {showPassword ? "Hide" : "Show"}
-                    </button>
                 </div>
                 {touched.password && fieldError("password") && <p className="auth-field-error">{fieldError("password")}</p>}
+
+                <div className="auth-field">
+                    <input
+                        type="password"
+                        aria-label="Confirm password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onBlur={() => markTouched("confirmPassword")}
+                    />
+                    {!confirmPassword && (
+                        <span className="auth-placeholder">
+                            Confirm password <span className="auth-required">*</span>
+                        </span>
+                    )}
+                </div>
+                {touched.confirmPassword && fieldError("confirmPassword") && <p className="auth-field-error">{fieldError("confirmPassword")}</p>}
 
                 {error && <p className="auth-error">{error}</p>}
 

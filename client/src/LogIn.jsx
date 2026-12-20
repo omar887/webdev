@@ -86,9 +86,13 @@ function LogIn() {
                     <button
                         type="button"
                         className="auth-toggle"
-                        onClick={() => setShowPassword((s) => !s)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onPointerDown={() => setShowPassword(true)}
+                        onPointerUp={() => setShowPassword(false)}
+                        onPointerLeave={() => setShowPassword(false)}
+                        onPointerCancel={() => setShowPassword(false)}
                     >
-                        {showPassword ? "Hide" : "Show"}
+                        Show
                     </button>
                 </div>
                 {touched.password && fieldError("password") && <p className="auth-field-error">{fieldError("password")}</p>}
