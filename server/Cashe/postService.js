@@ -2,6 +2,7 @@ const Cache = require("./cache.js")
 const redis = require("./client.js")
 const leaderboard = require("./leaderboards.js");
 const posts = require("../Database_scripts/posts_scripts.js")
+const votes = require("../Database_scripts/votes_scripts.js");
 
 const postCache = new Cache(redis, { prefix: "post", ttl: 60 });
 
@@ -34,4 +35,26 @@ async function deletePost(id) {
   return deleted;
 }
 
-module.exports = { getPost, updatePost, deletePost, createPost, getOwnerId: posts.getOwnerId };
+async function votePost(userId, postId, value, isUpvote) {
+  const result = await votes.votePost(userId, postId, value, isUpvote);
+  if (!result) return null;                      // post not found
+
+  if (result.changed) {
+    await postCache.invalidate(postId);          // cached copy has the old score
+
+    try {
+      await leaderboard.setPostHotScore({
+        id: result.postId,
+        community_id: result.communityId,
+        score: result.score,
+        created_at: result.createdAt,
+        is_pinned: result.isPinned,
+      });
+    } catch (err) {
+      console.error("Leaderboard sync failed:", err);
+    }
+  }
+  return result;
+}
+
+module.exports = { getPost, updatePost, deletePost, createPost, votePost ,getOwnerId: posts.getOwnerId };
