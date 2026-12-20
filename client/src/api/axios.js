@@ -1,5 +1,5 @@
 import axios from 'axios'
-const base = "http://localhost:5173/"
+const base = "http://localhost:3000/"
 const api = axios.create({baseURL:base, withCredentials:true})
 function okay(success){
     return success

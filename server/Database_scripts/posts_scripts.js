@@ -23,7 +23,7 @@ async function create(comm_id , user_id , title , body , image_url) {
      
 async function update(post_id , { title,body, image_url })  {
 
-    const res = await pool.query("UPDATE posts SET  SET title = COALESCE($1, title), body = COALESCE($2, body),url = COALESCE($3, url)  WHERE  id = $4 returning *;" , [title , body , image_url ,post_id ]);
+    const res = await pool.query("UPDATE posts  SET title = COALESCE($1, title), body = COALESCE($2, body),url = COALESCE($3, url)  WHERE  id = $4 returning *;" , [title , body , image_url ,post_id ]);
     return res.rows[0]?? null;
     
 }
@@ -45,3 +45,4 @@ async function deletePost(post_id) {
     return res.rowCount > 0;
 
 }
+module.exports = { getById, create, update, getOwnerId, deletePost }

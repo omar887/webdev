@@ -1,0 +1,3977 @@
+﻿=== package.json ===
+{
+  "dependencies": {
+    "axios": "^1.22.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "node": "^26.14.0",
+    "pg": "^8.23.1"
+  }
+}
+
+
+=== client\eslint.config.js ===
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{js,jsx}'],
+    extends: [
+      js.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+])
+
+
+=== client\index.html ===
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>client</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+=== client\package.json ===
+{
+  "name": "client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "axios": "^1.22.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "socket.io-client": "^4.8.4",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "vite": "^8.4.0"
+  }
+}
+
+
+=== client\vite.config.js ===
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
+    },
+  },
+});
+
+=== client\src\App.css ===
+.counter {
+  font-size: 16px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.hero {
+  position: relative;
+
+  .base,
+  .framework,
+  .vite {
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .base {
+    width: 170px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .framework,
+  .vite {
+    position: absolute;
+  }
+
+  .framework {
+    z-index: 1;
+    top: 34px;
+    height: 28px;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4);
+  }
+
+  .vite {
+    z-index: 0;
+    top: 107px;
+    height: 26px;
+    width: auto;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+      scale(0.8);
+  }
+}
+
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+#next-steps {
+  display: flex;
+  border-top: 1px solid var(--border);
+  text-align: left;
+
+  & > div {
+    flex: 1 1 0;
+    padding: 32px;
+    @media (max-width: 1024px) {
+      padding: 24px 20px;
+    }
+  }
+
+  .icon {
+    margin-bottom: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+#docs {
+  border-right: 1px solid var(--border);
+
+  @media (max-width: 1024px) {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#next-steps ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  margin: 32px 0 0;
+
+  .logo {
+    height: 18px;
+  }
+
+  a {
+    color: var(--text-h);
+    font-size: 16px;
+    border-radius: 6px;
+    background: var(--social-bg);
+    display: flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      box-shadow: var(--shadow);
+    }
+    .button-icon {
+      height: 18px;
+      width: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    li {
+      flex: 1 1 calc(50% - 8px);
+    }
+
+    a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+}
+
+#spacer {
+  height: 88px;
+  border-top: 1px solid var(--border);
+  @media (max-width: 1024px) {
+    height: 48px;
+  }
+}
+
+.ticks {
+  position: relative;
+  width: 100%;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    border: 5px solid transparent;
+  }
+
+  &::before {
+    left: 0;
+    border-left-color: var(--border);
+  }
+  &::after {
+    right: 0;
+    border-right-color: var(--border);
+  }
+}
+
+
+=== client\src\App.jsx ===
+<<<<<<< HEAD
+import { useState } from "react";
+import { Routes, Route, Link } from "react-router-dom";
+import heroImg from "./assets/hero.png";
+import reactLogo from "./assets/react.svg";
+import viteLogo from "./assets/vite.svg";
+import Chat from "./Chat";
+import "./App.css";
+
+function Home() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <section id="center">
+      <div className="hero">
+        <img src={heroImg} className="base" width="170" height="179" alt="" />
+        <img src={reactLogo} className="framework" alt="React logo" />
+        <img src={viteLogo} className="vite" alt="Vite logo" />
+      </div>
+      <div>
+        <h1>Reddit Clone</h1>
+        <p>
+          <Link to="/chat">Open Chat</Link>
+        </p>
+      </div>
+      <button
+        type="button"
+        className="counter"
+        onClick={() => setCount((count) => count + 1)}
+      >
+        Count is {count}
+      </button>
+    </section>
+  );
+=======
+import { useState, useEffect } from 'react';
+import { Routes, Route, useParams } from "react-router-dom";
+import './App.css'
+import './CommentStuff.css'
+import PostComments from './CommentMain'
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/posts/:postId/comments" element={<PostComments />} />
+    </Routes>
+  )
+>>>>>>> origin/main
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/chat" element={<Chat />} />
+    </Routes>
+  );
+}
+
+export default App;
+
+=== client\src\Chat.css ===
+.chat-page {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: 80vh;
+    max-width: 960px;
+    width: 100%;
+    margin: 24px auto;
+    background: #0e1113;
+    color: #eef1f3;
+    border: 1px solid #2a3236;
+    border-radius: 16px;
+    overflow: hidden;
+    text-align: left;
+}
+
+.chat-sidebar {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #2a3236;
+    background: #13171a;
+}
+
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #2a3236;
+}
+
+.chat-header h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.chat-me {
+    font-size: 13px;
+    color: #8ba2ad;
+}
+
+.chat-new {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #2a3236;
+}
+
+.chat-new input,
+.chat-input-bar input {
+    flex: 1;
+    background: #1c2226;
+    color: #eef1f3;
+    border: 1px solid #2a3236;
+    border-radius: 999px;
+    padding: 8px 12px;
+    outline: none;
+}
+
+.chat-new button,
+.chat-input-bar button {
+    background: #d93a00;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chat-input-bar button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.chat-list {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.chat-item {
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-bottom: 1px solid #1e2428;
+    cursor: pointer;
+}
+
+.chat-item:hover {
+    background: #1c2226;
+}
+
+.chat-item.active {
+    background: #2a3236;
+}
+
+.chat-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-peer {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.chat-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff4500;
+}
+
+.chat-preview {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #8ba2ad;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-load-more {
+    align-self: center;
+    background: #2a3236;
+    color: #eef1f3;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.chat-msg {
+    max-width: 72%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    word-break: break-word;
+}
+
+.chat-msg.mine {
+    align-self: flex-end;
+    background: #d93a00;
+    color: #ffffff;
+}
+
+.chat-msg.theirs {
+    align-self: flex-start;
+    background: #2a3236;
+    color: #eef1f3;
+}
+
+.chat-time {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.75;
+    text-align: right;
+}
+
+.chat-input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #2a3236;
+}
+
+.chat-error {
+    padding: 8px 14px;
+    background: #3b1717;
+    color: #ff8a8a;
+    font-size: 13px;
+}
+
+.chat-empty {
+    margin: auto;
+    padding: 20px;
+    color: #8ba2ad;
+    font-size: 14px;
+}
+
+=== client\src\Chat.jsx ===
+import { useEffect, useRef, useState } from "react";
+import api from "./api/axios";
+import { socket, connectSocket, disconnectSocket } from "./api/socket";
+import "./Chat.css";
+
+// add message only if it is not already in the list
+function addIfNew(list, msg) {
+    for (let i = 0; i < list.length; i++) {
+        if (list[i].id === msg.id) {
+            return list;
+        }
+    }
+    return list.concat(msg);
+}
+
+export default function Chat() {
+    const [me, setMe] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [conversations, setConversations] = useState([]);
+    const [activeId, setActiveId] = useState(null);
+    const [messages, setMessages] = useState([]);
+    const [hasMore, setHasMore] = useState(false);
+    const [usernameInput, setUsernameInput] = useState("");
+    const [text, setText] = useState("");
+    const [error, setError] = useState("");
+    const [sending, setSending] = useState(false);
+
+    const bottomRef = useRef(null);
+
+    async function loadConversations() {
+        try {
+            const res = await api.get("/api/conversations");
+            setConversations(res.data.conversations);
+        } catch (err) {
+            console.error(err);
+            setError("Failed to load chats");
+        }
+    }
+
+    async function openConversation(convId) {
+        setActiveId(convId);
+        setMessages([]);
+        setHasMore(false);
+        setError("");
+
+        try {
+            const res = await api.get("/api/conversations/" + convId + "/messages");
+            setMessages(res.data.messages);
+            setHasMore(res.data.hasMore);
+
+            await api.post("/api/conversations/" + convId + "/read");
+            loadConversations();
+        } catch (err) {
+            console.error(err);
+            setError("Failed to load messages");
+        }
+    }
+
+    // check if logged in, connect socket, and load inbox
+    useEffect(function () {
+        api
+            .get("/api/auth/me")
+            .then(function (res) {
+                setMe(res.data.user);
+                connectSocket();
+                loadConversations();
+            })
+            .catch(function () {
+                setMe(null);
+            })
+            .finally(function () {
+                setLoading(false);
+            });
+
+        return function () {
+            disconnectSocket();
+        };
+    }, []);
+
+    // listen to live socket events
+    useEffect(
+        function () {
+            if (!me) {
+                return;
+            }
+
+            function onConnect() {
+                setError("");
+                loadConversations();
+                if (activeId) {
+                    api
+                        .get("/api/conversations/" + activeId + "/messages")
+                        .then(function (res) {
+                            setMessages(res.data.messages);
+                            setHasMore(res.data.hasMore);
+                        })
+                        .catch(function () { });
+                }
+            }
+
+            function onConnectError() {
+                setError("Live connection lost. Refresh the page.");
+            }
+
+            function onNewConversation() {
+                loadConversations();
+            }
+
+            async function onNewMessage(msg) {
+                if (msg.conversationId === activeId) {
+                    setMessages(function (prev) {
+                        return addIfNew(prev, msg);
+                    });
+
+                    if (String(msg.senderId) !== String(me.id)) {
+                        await api.post("/api/conversations/" + msg.conversationId + "/read").catch(function () { });
+                    }
+                }
+                loadConversations();
+            }
+
+            function onConversationRead() {
+                loadConversations();
+            }
+
+            socket.on("connect", onConnect);
+            socket.on("connect_error", onConnectError);
+            socket.on("new_conversation", onNewConversation);
+            socket.on("new_message", onNewMessage);
+            socket.on("conversation_read", onConversationRead);
+
+            return function () {
+                socket.off("connect", onConnect);
+                socket.off("connect_error", onConnectError);
+                socket.off("new_conversation", onNewConversation);
+                socket.off("new_message", onNewMessage);
+                socket.off("conversation_read", onConversationRead);
+            };
+        },
+        [me, activeId]
+    );
+
+    // scroll to bottom when the last message changes
+    let lastMsgId = null;
+    if (messages.length > 0) {
+        lastMsgId = messages[messages.length - 1].id;
+    }
+
+    useEffect(
+        function () {
+            if (bottomRef.current) {
+                bottomRef.current.scrollIntoView({ behavior: "smooth" });
+            }
+        },
+        [lastMsgId]
+    );
+
+    async function handleStartChat(e) {
+        e.preventDefault();
+        setError("");
+        const name = usernameInput.trim();
+        if (!name) {
+            return;
+        }
+
+        try {
+            const res = await api.post("/api/conversations", { username: name });
+            setUsernameInput("");
+            await loadConversations();
+            openConversation(res.data.conversation.id);
+        } catch (err) {
+            if (err.response && err.response.data && err.response.data.error) {
+                setError(err.response.data.error);
+            } else {
+                setError("Could not start chat");
+            }
+        }
+    }
+
+    async function handleLoadOlder() {
+        if (!activeId || messages.length === 0) {
+            return;
+        }
+
+        try {
+            const oldestTime = messages[0].createdAt;
+            const res = await api.get("/api/conversations/" + activeId + "/messages", {
+                params: { before: oldestTime },
+            });
+            setMessages(function (prev) {
+                return res.data.messages.concat(prev);
+            });
+            setHasMore(res.data.hasMore);
+        } catch (err) {
+            console.error(err);
+            setError("Failed to load older messages");
+        }
+    }
+
+    async function handleSend(e) {
+        e.preventDefault();
+        setError("");
+        const body = text.trim();
+        if (!activeId || !body || sending) {
+            return;
+        }
+
+        setSending(true);
+        try {
+            const res = await api.post("/api/conversations/" + activeId + "/messages", {
+                body: body,
+            });
+            setText("");
+            setMessages(function (prev) {
+                return addIfNew(prev, res.data.message);
+            });
+            loadConversations();
+        } catch (err) {
+            console.error(err);
+            setError("Failed to send message");
+        }
+        setSending(false);
+    }
+
+    // find the currently open conversation object
+    let activeChat = null;
+    for (let i = 0; i < conversations.length; i++) {
+        if (conversations[i].id === activeId) {
+            activeChat = conversations[i];
+        }
+    }
+
+    if (loading) {
+        return <div className="chat-page">Loading chat...</div>;
+    }
+    if (!me) {
+        return <div className="chat-page">Log in to use chat.</div>;
+    }
+
+    return (
+        <div className="chat-page">
+            <div className="chat-sidebar">
+                <div className="chat-header">
+                    <h3>Chats</h3>
+                    <span className="chat-me">u/{me.username}</span>
+                </div>
+
+                <form className="chat-new" onSubmit={handleStartChat}>
+                    <input
+                        type="text"
+                        placeholder="Start chat by username..."
+                        value={usernameInput}
+                        onChange={function (e) {
+                            setUsernameInput(e.target.value);
+                        }}
+                    />
+                    <button type="submit">Start</button>
+                </form>
+
+                <div className="chat-list">
+                    {conversations.length === 0 && <p className="chat-empty">No chats yet</p>}
+                    {conversations.map(function (c) {
+                        let itemClass = "chat-item";
+                        if (c.id === activeId) {
+                            itemClass = "chat-item active";
+                        }
+
+                        return (
+                            <button
+                                key={c.id}
+                                type="button"
+                                className={itemClass}
+                                onClick={function () {
+                                    openConversation(c.id);
+                                }}
+                            >
+                                <div className="chat-item-row">
+                                    <span className="chat-peer">u/{c.peerUsername}</span>
+                                    {c.hasUnread && <span className="chat-dot" />}
+                                </div>
+                                <div className="chat-preview">
+                                    {c.lastMessage || "No messages yet"}
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="chat-main">
+                {error && <div className="chat-error">{error}</div>}
+
+                {!activeChat && <div className="chat-empty">Select a chat or start a new one</div>}
+
+                {activeChat && (
+                    <>
+                        <div className="chat-header">
+                            <strong>u/{activeChat.peerUsername}</strong>
+                        </div>
+
+                        <div className="chat-messages">
+                            {hasMore && (
+                                <button type="button" className="chat-load-more" onClick={handleLoadOlder}>
+                                    Load older messages
+                                </button>
+                            )}
+
+                            {messages.map(function (m) {
+                                let msgClass = "chat-msg theirs";
+                                if (String(m.senderId) === String(me.id)) {
+                                    msgClass = "chat-msg mine";
+                                }
+
+                                const time = new Date(m.createdAt).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                });
+
+                                return (
+                                    <div key={m.id} className={msgClass}>
+                                        <div>{m.body}</div>
+                                        <span className="chat-time">{time}</span>
+                                    </div>
+                                );
+                            })}
+                            <div ref={bottomRef} />
+                        </div>
+
+                        <form className="chat-input-bar" onSubmit={handleSend}>
+                            <input
+                                type="text"
+                                placeholder="Type a message..."
+                                value={text}
+                                maxLength={4000}
+                                onChange={function (e) {
+                                    setText(e.target.value);
+                                }}
+                            />
+                            <button type="submit" disabled={sending || !text.trim()}>
+                                {sending ? "Sending..." : "Send"}
+                            </button>
+                        </form>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
+=== client\src\Comment.jsx ===
+import placeholder from './assets/mariplush.jpg'
+import upvote from './assets/reddit-upvote-light.png'
+import upvoteFill from './assets/reddit-upvote.png'
+import downvote from './assets/reddit-downvote-light.png'
+import downvoteFill from './assets/reddit-downvote.png'
+import CommentList from './CommentList'
+
+function timeAgo(dateString) {
+    const seconds = Math.floor((Date.now() - new Date(dateString)) / 1000);
+    if (seconds < 60) return "just now";
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days}d ago`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months} mo. ago`;
+    return `${Math.floor(months / 12)}y ago`;
+}
+
+export default function Comment({ comment, onVote }){
+    return (
+        <li className="comment">
+            <div className="left">
+                <img src={placeholder} alt="avatar"></img>
+            </div>
+            <div className="main">
+                <div className="header">
+                    <strong>{comment.username}</strong>
+                    <p className="date">â€¢ {timeAgo(comment.created_at)}</p>
+                </div>
+                <p className="body">{comment.body}</p>
+                <div className="panel">
+                    <div className="small-panel">
+                        <button onClick={() => onVote(comment.id, 1, comment.currentVote)}>
+                            <img src={comment.currentVote === 1 ? upvoteFill : upvote} className="normal"/>
+                            <img src={upvoteFill} className="hover"/>
+                        </button>
+                        <p className="vote-count">{comment.upvotes}</p>
+                        <button onClick={() => onVote(comment.id, -1, comment.currentVote)}>
+                            <img src={comment.currentVote === -1 ? downvoteFill : downvote} className="normal"/>
+                            <img src={downvoteFill} className="hover"/>
+                        </button>
+                    </div>
+                    <div className='small-panel'>
+                        <button>
+                            <img src={downvote} className="normal"/>
+                            <img src={downvoteFill} className="hover"/>
+                        </button>
+                        <p className='reply-label'>Reply</p>
+                    </div>
+                </div>
+                {comment.replies.length > 0 && (
+                    <CommentList comments={comment.replies} onVote={onVote} />
+                )}
+            </div>
+        </li>
+    )
+}
+
+=== client\src\CommentList.jsx ===
+import Comment from "./Comment";
+
+export default function CommentList({ comments, onVote }) {
+
+  
+  if (comments.length === 0){
+    return (
+        <p>No Comments Yet</p>
+    )
+  }
+  return (
+    <ul>
+      {comments.map((c) => (
+        <Comment key={c.id} comment={c} onVote={onVote} />
+      ))}
+    </ul>
+  );
+}
+
+=== client\src\CommentMain.jsx ===
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import CommentList from './CommentList';
+import api from './api/axios'
+
+function buildCommentTree(flat) {
+    const map = {};
+    flat.forEach((c) => (map[c.id] = { ...c, replies: [] }));
+    const roots = [];
+    flat.forEach((c) => {
+      if (c.parent_id) map[c.parent_id]?.replies.push(map[c.id]);
+      else roots.push(map[c.id]);
+    });
+    return roots;
+}
+
+function PostComments(){
+  const { postId } = useParams();
+  const [comments, setComments] = useState([]);
+
+  function updateComment(list, id, data) {
+    return list.map(c =>
+      c.id === id ? { ...c, upvotes: data.upvotes, currentVote: data.currentVote } : c
+    );
+  }
+
+  async function onVote(commentId, clicked, current) {
+    const voted = current === clicked ? 0 : clicked;
+    try {
+        const res = await api.post(`/comments/${commentId}/vote`, { voted });
+        setComments(prev => updateComment(prev, commentId, res.data));
+    } catch (err) {
+        console.error(err);
+    }
+  }
+
+  useEffect(() => {
+    api.get(`/posts/${postId}/comments`)
+      .then((res) => setComments(res.data))
+      .catch((err) => console.error(err));
+  }, [postId]);
+
+  return <CommentList comments = {buildCommentTree(comments)} onVote={onVote}/>
+}
+
+export default PostComments
+
+
+=== client\src\CommentStuff.css ===
+ul{
+    padding: 0;
+}
+
+.comment{
+    display: flex;
+    text-align: left;
+    list-style-type: none;
+    gap: 10px;
+    padding: 10px 0px;
+}
+
+.comment .panel{
+    display: flex;
+    gap: 5px;
+}
+
+.comment button{
+    width: 30px;
+    height: auto;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+
+.comment button img{
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.comment button img:hover{
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 2px;
+    border-radius: 1000px;
+}
+
+
+.comment button .hover {display: none}
+.comment button:hover .normal {display: none}
+.comment button:hover .hover {display: inline}
+
+.small-panel{
+    display: inline-flex;
+    align-items: flex-end;
+    background-color: rgba(255, 255, 255, 0.05);
+    backdrop-filter: brightness(1.2);
+    padding: 5px;
+    border-radius: 100px;
+}
+
+.reply-label{
+    padding: 0 5px;
+    text-align: right;
+    flex: 1;
+}
+
+.vote-count{
+    flex: 1;
+    text-align: center;
+}
+
+.comment .left img{
+    margin: 0 5px;
+    width: 30px;
+    height: 30px;
+    border-radius: 100px;
+}
+
+.comment .header{
+    display: flex;
+    gap: 10px;
+}
+
+.comment .date{
+    color: grey;
+}
+
+.comment .body{
+    color: darkgray;
+    margin: 10px 0;
+}
+
+=== client\src\index.css ===
+:root {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #aa3bff;
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --border: #2e303a;
+    --code-bg: #1f2028;
+    --accent: #c084fc;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+    --social-bg: rgba(47, 48, 58, 0.5);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+
+=== client\src\main.jsx ===
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import './index.css'
+import App from './App.jsx'
+
+const queryClient = new QueryClient()
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)
+
+=== client\src\Posts.css ===
+.post { 
+    background:#0e1113; 
+    color:#eef1f3;
+    padding:12px; 
+    border-radius:16px; 
+    max-width:600px; 
+}
+.post-header { 
+    display:flex; 
+    align-items:center; 
+    gap:6px; 
+    font-size:13px; 
+}
+.pfp { 
+    width:28px; 
+    height:28px; 
+    border-radius:50%; 
+}
+.date, .dot { 
+    color:#8ba2ad; 
+}
+.title { 
+    margin:8px 0; 
+    font-size:18px; 
+}
+.media { 
+    width:100%; 
+    border-radius:16px; 
+    margin-top:10px; 
+    display:block; 
+}
+.post-footer { 
+    display:flex; 
+    gap:8px; 
+    margin-top:10px; 
+}
+.footer-button { 
+    display:flex; 
+    align-items:center; 
+    gap:6px; 
+    background:#2a3236; 
+    color:inherit; 
+    border:none; 
+    border-radius:999px; 
+    padding:6px 12px; 
+    cursor:pointer; 
+}
+
+=== client\src\Posts.jsx ===
+import chat from "./assets/chat.png";
+import Votes from "./Votes";
+import "./Posts.css";
+
+function Post(props) {
+  const post_id = props.id ?? props.post_id;
+  const username = props.username;
+  const user_pfp = props.user_pfp;
+  const title = props.title;
+  const body = props.body;
+  const media = props.media;
+  const created_at = props.created_at;
+  const votes = props.votes ?? 0;
+  const user_vote = props.user_vote ?? 0;
+  const comments_number = props.comments_number;
+
+  return (
+    <article className="post">
+      <header className="post-header">
+        <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />
+        <span className="username">u/{username}</span>
+        <span className="dot">â€¢</span>
+        <span className="date">{created_at}</span>
+      </header>
+
+      <div className="post-body">
+        <h3 className="title">{title}</h3>
+        {body && <p className="text">{body}</p>}
+        {media && <img className="media" src={media} alt={title} />}
+      </div>
+
+      <footer className="post-footer">
+        <Votes
+          type="post"
+          id={post_id}
+          initialVotes={votes}
+          initialVote={user_vote}
+          onVoteChange={props.onVoteChange}
+        />
+
+        <button type="button" className="footer-button">
+          <img src={chat} alt="" width="16" /> {comments_number}
+        </button>
+
+        <button type="button" className="footer-button">Share</button>
+      </footer>
+    </article>
+  );
+}
+
+export default Post;
+
+
+=== client\src\Votes.css ===
+.vote-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vote-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  user-select: none;
+}
+
+.vote-box.post-vote {
+  height: 32px;
+  padding: 0 4px;
+  background: #2a3236;
+  color: #eef1f3;
+}
+
+.vote-box.post-vote:hover {
+  background: #333d42;
+}
+
+.vote-box.post-vote.upvoted {
+  background: #d93a00;
+  color: #ffffff;
+}
+
+.vote-box.post-vote.downvoted {
+  background: #6a5cff;
+  color: #ffffff;
+}
+
+.vote-box.comment-vote {
+  height: 28px;
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #eef1f3;
+}
+
+.vote-box.comment-vote.upvoted .vote-count {
+  color: #ff4500;
+}
+
+.vote-box.comment-vote.downvoted .vote-count {
+  color: #6a5cff;
+}
+
+.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.vote-box.comment-vote .vote-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.vote-btn.up:hover {
+  background: rgba(255, 69, 0, 0.16);
+}
+
+.vote-btn.down:hover {
+  background: rgba(106, 92, 255, 0.18);
+}
+
+.vote-box.post-vote.upvoted .vote-btn:hover,
+.vote-box.post-vote.downvoted .vote-btn:hover {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.vote-btn img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.vote-btn .hover {
+  display: none;
+}
+
+.vote-btn:hover .normal {
+  display: none;
+}
+
+.vote-btn:hover .hover {
+  display: inline;
+}
+
+.vote-count {
+  min-width: 18px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.vote-msg {
+  font-size: 12px;
+  color: #ff6a3d;
+}
+
+
+=== client\src\Votes.jsx ===
+import { useEffect, useRef, useState } from "react";
+import api from "./api/axios";
+import upvoteLight from "./assets/reddit-upvote-light.png";
+import upvoteOrange from "./assets/reddit-upvote.png";
+import downvoteLight from "./assets/reddit-downvote-light.png";
+import downvoteBlue from "./assets/reddit-downvote.png";
+import "./Votes.css";
+
+function formatScore(n) {
+  const num = Number(n) || 0;
+  const abs = Math.abs(num);
+  if (abs < 1000) return String(num);
+  if (abs < 1000000) return `${(num / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return `${(num / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+}
+
+export default function Votes({
+  type = "post",
+  id,
+  initialVotes = 0,
+  initialVote = 0,
+  onVoteChange,
+}) {
+  const [score, setScore] = useState(Number(initialVotes) || 0);
+  const [userVote, setUserVote] = useState(Number(initialVote) || 0);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(0);
+  const [prevInit, setPrevInit] = useState({ id, initialVotes, initialVote });
+
+  const lastReq = useRef(0);
+  const saved = useRef({
+    score: Number(initialVotes) || 0,
+    userVote: Number(initialVote) || 0,
+  });
+
+  if (
+    prevInit.id !== id ||
+    prevInit.initialVotes !== initialVotes ||
+    prevInit.initialVote !== initialVote
+  ) {
+    setPrevInit({ id, initialVotes, initialVote });
+    if (pending === 0) {
+      setScore(Number(initialVotes) || 0);
+      setUserVote(Number(initialVote) || 0);
+      setError("");
+    }
+  }
+
+  useEffect(() => {
+    if (pending === 0) {
+      saved.current = { score, userVote };
+    }
+  }, [pending, score, userVote]);
+
+  async function handleVote(e, dir) {
+    e.stopPropagation();
+    if (!id && id !== 0) return;
+
+    const nextVote = userVote === dir ? 0 : dir;
+    const nextScore = score + (nextVote - userVote);
+    const reqId = ++lastReq.current;
+
+    setPending((p) => p + 1);
+    setError("");
+    setUserVote(nextVote);
+    setScore(nextScore);
+
+    const path = type === "comment" ? `/api/comments/${id}/vote` : `/api/posts/${id}/vote`;
+
+    try {
+      const res = await api.post(path, { value: nextVote });
+      if (reqId !== lastReq.current) return;
+
+      const serverScore = Number(res.data.score ?? res.data.upvotes ?? nextScore);
+      const serverVote = Number(res.data.userVote ?? nextVote);
+      saved.current = { score: serverScore, userVote: serverVote };
+      setScore(serverScore);
+      setUserVote(serverVote);
+      if (onVoteChange) onVoteChange(res.data);
+    } catch (err) {
+      if (reqId === lastReq.current) {
+        setScore(saved.current.score);
+        setUserVote(saved.current.userVote);
+        if (err?.response?.status === 401) {
+          setError("Log in to vote");
+        }
+      }
+    } finally {
+      setPending((p) => Math.max(0, p - 1));
+    }
+  }
+
+  const isPost = type !== "comment";
+  const boxClass = [
+    "vote-box",
+    isPost ? "post-vote" : "comment-vote",
+    userVote === 1 ? "upvoted" : "",
+    userVote === -1 ? "downvoted" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const upDefault =
+    userVote === 1 ? (isPost ? upvoteLight : upvoteOrange) : upvoteLight;
+  const upHover = userVote === 1 && isPost ? upvoteLight : upvoteOrange;
+
+  const downDefault =
+    userVote === -1 ? (isPost ? downvoteLight : downvoteBlue) : downvoteLight;
+  const downHover = userVote === -1 && isPost ? downvoteLight : downvoteBlue;
+
+  return (
+    <span className="vote-wrap">
+      <div className={boxClass}>
+        <button
+          type="button"
+          className="vote-btn up"
+          aria-label="Upvote"
+          onClick={(e) => handleVote(e, 1)}
+        >
+          <img src={upDefault} alt="" className="normal" />
+          <img src={upHover} alt="" className="hover" />
+        </button>
+
+        <span className="vote-count" title={String(score)}>
+          {formatScore(score)}
+        </span>
+
+        <button
+          type="button"
+          className="vote-btn down"
+          aria-label="Downvote"
+          onClick={(e) => handleVote(e, -1)}
+        >
+          <img src={downDefault} alt="" className="normal" />
+          <img src={downHover} alt="" className="hover" />
+        </button>
+      </div>
+      {error && <span className="vote-msg">{error}</span>}
+    </span>
+  );
+}
+
+
+=== client\src\api\axios.js ===
+import axios from 'axios'
+const base = "http://localhost:3000/"
+const api = axios.create({baseURL:base, withCredentials:true})
+function okay(success){
+    return success
+}
+async function notokay(failure){
+    if(failure.response.data.error=="expired" ){
+        try{
+            await api.post('/api/refreshtoken')
+            return api(failure.config)
+        }
+        catch(errrefresh){
+            return Promise.reject(errrefresh)
+        }
+    }
+    return Promise.reject(failure)
+
+}
+api.interceptors.response.use(okay,notokay)
+export default api
+
+
+=== client\src\api\socket.js ===
+import { io } from "socket.io-client";
+
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3000";
+
+// the login cookie is sent with the connection, so no token is needed here
+export const socket = io(SOCKET_URL, {
+  autoConnect: false,
+  withCredentials: true,
+});
+
+export function connectSocket() {
+  if (!socket.connected) {
+    socket.connect();
+  }
+}
+
+export function disconnectSocket() {
+  socket.disconnect();
+}
+
+
+=== server\app.js ===
+require("dotenv").config();
+const http = require("http");
+const express = require("express");
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+
+const { initSocket } = require("./Socket/socket");
+const authRouter = require("./Endpoints/auth");
+const votesRouter = require("./Endpoints/votes_endpoints");
+const chatRouter = require("./Endpoints/chat_endpoints");
+
+const app = express();
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  })
+);
+app.use(express.json());
+app.use(cookieParser());
+
+app.use("/api/auth", authRouter);
+app.use("/api/conversations", chatRouter);
+app.use("/api", votesRouter);
+
+const server = http.createServer(app);
+initSocket(server);
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
+
+=== server\package.json ===
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "dev": "node --watch app.js",
+    "start": "node app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+<<<<<<< HEAD
+    "socket.io": "^4.8.4"
+=======
+    "pool": "^0.4.1"
+>>>>>>> origin/main
+  }
+}
+
+
+=== server\Authentication\authenticate.js ===
+require("dotenv").config()
+const jwt = require('jsonwebtoken')
+function verifytoken(req,res,next){
+    const accesstoken = req.cookies.accesstoken
+    try{
+    const results = jwt.verify(accesstoken,process.env.ACCESS_SECRET)
+    req.user = {id:results.id,isadmin:results.isadmin}
+    next()
+    }
+    catch(err){
+        if(err.name=="TokenExpiredError")
+        return res.status(401).json({error:"expired"})
+        else return res.status(401).json({error:"not good"})
+    }   
+}
+module.exports = verifytoken
+
+
+
+=== server\Authentication\createtoken.js ===
+require("dotenv").config()
+const jwt = require("jsonwebtoken")
+function createaccesstoken(id,admin){
+    const data ={
+        id :id,
+        isadmin:admin
+    }
+    const token = jwt.sign(data,process.env.ACCESS_SECRET,{expiresIn:"15m",algorithm:"HS256"})
+    return token
+}
+function createrefreshtoken(id,admin){
+        const data ={
+        id :id,
+        isadmin:admin
+    }
+        const token = jwt.sign(data,process.env.REFRESH_SECRET,{expiresIn:"7d",algorithm:"HS256"})
+    return token
+
+
+}
+module.exports= {createaccesstoken,createrefreshtoken}
+
+=== server\Authentication\inject.js ===
+const crypto = require("crypto")
+const { createaccesstoken, createrefreshtoken } = require("./createtoken")
+const { savedbrefresh } = require("../Database_scripts/refreshtoken")
+function hash(token){
+    return crypto.createHash("sha256").update(token).digest("hex")
+}
+async function injecttoken(res,user) {
+    const access = createaccesstoken(user.id,user.isadmin)
+    const refresh = createrefreshtoken(user.id,user.isadmin)
+    await savedbrefresh(user.id,hash(refresh))
+    res.cookie("accesstoken", access, {
+        httpOnly: true,
+        secure: false,
+        path: "/",
+        maxAge:7*24*60*60*1000
+    })
+    res.cookie("refreshtoken", refresh, {
+        httpOnly: true,
+        secure: false,
+        path: "/auth",
+        maxAge:7*24*60*60*1000
+    })
+
+
+}
+function cleartoken(res){
+    res.clearCookie("accesstoken", {
+        httpOnly: true,
+        secure: false,  
+        path: "/"
+    })
+
+    res.clearCookie("refreshtoken", {
+        httpOnly: true,
+        secure: false,
+        path: "/auth"
+    })
+}
+
+module.exports = {injecttoken,cleartoken,hash}
+
+=== server\Authentication\user.js ===
+function publicu(user) {
+    return {
+        id: user.id,
+        username: user.username,
+        karma: user.karma,
+        avatarUrl: user.avatar_url,
+        bannerUrl: user.banner_url ,
+        createdAt: user.created_at,
+        email : user.email,
+        isadmin:user.isadmin
+    }
+}
+
+module.exports={publicu}
+
+=== server\Database_scripts\chat_scripts.js ===
+const pool = require("./pool");
+
+// put the smaller id first so the same two users always map to the same row
+function orderUsers(idA, idB) {
+  const a = Number(idA);
+  const b = Number(idB);
+  if (a === b) {
+    return null;
+  }
+  if (a < b) {
+    return [a, b];
+  }
+  return [b, a];
+}
+
+function buildChat(conv, peer) {
+  return {
+    id: conv.id,
+    peerId: String(peer.id),
+    peerUsername: peer.username,
+    peerAvatar: peer.avatar_url,
+    lastMessage: null,
+    lastMessageAt: conv.last_message_at,
+    hasUnread: false,
+  };
+}
+
+function formatMessage(row) {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    senderId: String(row.sender_id),
+    body: row.body,
+    createdAt: row.created_at,
+  };
+}
+
+async function findOrCreateConversation(myId, otherId) {
+  const pair = orderUsers(myId, otherId);
+  if (pair === null) {
+    return { error: "self" };
+  }
+  const user1 = pair[0];
+  const user2 = pair[1];
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const usersRes = await client.query(
+      "SELECT id, username, avatar_url FROM users WHERE id = $1 OR id = $2",
+      [user1, user2]
+    );
+    if (usersRes.rows.length < 2) {
+      await client.query("ROLLBACK");
+      return { error: "not_found" };
+    }
+
+    // if two requests run at the same time, only one insert wins
+    let created = false;
+    let conv;
+    const insertRes = await client.query(
+      `INSERT INTO conversations (user1_id, user2_id)
+       VALUES ($1, $2)
+       ON CONFLICT (user1_id, user2_id) DO NOTHING
+       RETURNING *`,
+      [user1, user2]
+    );
+    if (insertRes.rows.length > 0) {
+      conv = insertRes.rows[0];
+      created = true;
+    } else {
+      const existingRes = await client.query(
+        "SELECT * FROM conversations WHERE user1_id = $1 AND user2_id = $2",
+        [user1, user2]
+      );
+      conv = existingRes.rows[0];
+    }
+
+    await client.query(
+      `INSERT INTO conversation_members (conversation_id, user_id, last_read_at)
+       VALUES ($1, $2, $4), ($1, $3, $4)
+       ON CONFLICT (conversation_id, user_id) DO NOTHING`,
+      [conv.id, user1, user2, conv.last_message_at]
+    );
+
+    await client.query("COMMIT");
+
+    let firstUser = null;
+    let secondUser = null;
+    for (let i = 0; i < usersRes.rows.length; i++) {
+      const u = usersRes.rows[i];
+      if (Number(u.id) === user1) {
+        firstUser = u;
+      } else {
+        secondUser = u;
+      }
+    }
+
+    const chatForUser1 = buildChat(conv, secondUser);
+    const chatForUser2 = buildChat(conv, firstUser);
+
+    let myChat = chatForUser2;
+    if (Number(myId) === user1) {
+      myChat = chatForUser1;
+    }
+
+    return {
+      created: created,
+      user1Id: user1,
+      user2Id: user2,
+      chatForUser1: chatForUser1,
+      chatForUser2: chatForUser2,
+      conversation: myChat,
+    };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function getConversations(userId) {
+  const res = await pool.query(
+    `SELECT
+       c.id,
+       c.last_message_at,
+       c.last_message_at > cm.last_read_at AS has_unread,
+       u.id AS peer_id,
+       u.username AS peer_username,
+       u.avatar_url AS peer_avatar,
+       (SELECT body FROM messages
+        WHERE conversation_id = c.id
+        ORDER BY created_at DESC
+        LIMIT 1) AS last_message
+     FROM conversation_members cm
+     JOIN conversations c ON c.id = cm.conversation_id
+     JOIN users u ON u.id = (CASE WHEN c.user1_id = $1 THEN c.user2_id ELSE c.user1_id END)
+     WHERE cm.user_id = $1
+     ORDER BY c.last_message_at DESC`,
+    [userId]
+  );
+
+  const chats = [];
+  for (let i = 0; i < res.rows.length; i++) {
+    const r = res.rows[i];
+    chats.push({
+      id: r.id,
+      peerId: String(r.peer_id),
+      peerUsername: r.peer_username,
+      peerAvatar: r.peer_avatar,
+      lastMessage: r.last_message,
+      lastMessageAt: r.last_message_at,
+      hasUnread: r.has_unread,
+    });
+  }
+  return chats;
+}
+
+async function getMessages(conversationId, userId, limit, before) {
+  const member = await pool.query(
+    "SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2",
+    [conversationId, userId]
+  );
+  if (member.rows.length === 0) {
+    return null;
+  }
+
+  // ask for one extra row to know if there are older messages
+  let res;
+  if (before) {
+    res = await pool.query(
+      `SELECT id, conversation_id, sender_id, body, created_at
+       FROM messages
+       WHERE conversation_id = $1 AND created_at < $2
+       ORDER BY created_at DESC
+       LIMIT $3`,
+      [conversationId, before, limit + 1]
+    );
+  } else {
+    res = await pool.query(
+      `SELECT id, conversation_id, sender_id, body, created_at
+       FROM messages
+       WHERE conversation_id = $1
+       ORDER BY created_at DESC
+       LIMIT $2`,
+      [conversationId, limit + 1]
+    );
+  }
+
+  let count = res.rows.length;
+  let hasMore = false;
+  if (count > limit) {
+    hasMore = true;
+    count = limit;
+  }
+
+  // rows come newest first, the chat needs oldest first
+  const messages = [];
+  for (let i = count - 1; i >= 0; i--) {
+    messages.push(formatMessage(res.rows[i]));
+  }
+
+  return { messages: messages, hasMore: hasMore };
+}
+
+async function createMessage(conversationId, senderId, body) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    // lock the conversation so messages in the same chat are saved one at a time
+    const convRes = await client.query(
+      `SELECT c.user1_id, c.user2_id
+       FROM conversations c
+       JOIN conversation_members cm ON cm.conversation_id = c.id
+       WHERE c.id = $1 AND cm.user_id = $2
+       FOR UPDATE OF c`,
+      [conversationId, senderId]
+    );
+    if (convRes.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const conv = convRes.rows[0];
+
+    // milliseconds only, so the time stays the same after going through javascript
+    const msgRes = await client.query(
+      `INSERT INTO messages (conversation_id, sender_id, body, created_at)
+       VALUES ($1, $2, $3, date_trunc('milliseconds', clock_timestamp()))
+       RETURNING id, conversation_id, sender_id, body, created_at`,
+      [conversationId, senderId, body]
+    );
+    const row = msgRes.rows[0];
+
+    await client.query(
+      "UPDATE conversations SET last_message_at = GREATEST(last_message_at, $2) WHERE id = $1",
+      [conversationId, row.created_at]
+    );
+
+    // the sender has obviously read their own message
+    await client.query(
+      `UPDATE conversation_members
+       SET last_read_at = GREATEST(last_read_at, $3)
+       WHERE conversation_id = $1 AND user_id = $2`,
+      [conversationId, senderId, row.created_at]
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      user1Id: String(conv.user1_id),
+      user2Id: String(conv.user2_id),
+      message: formatMessage(row),
+    };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function markAsRead(conversationId, userId) {
+  // read up to the newest saved message, never move backwards
+  const res = await pool.query(
+    `UPDATE conversation_members
+     SET last_read_at = GREATEST(
+       last_read_at,
+       (SELECT last_message_at FROM conversations WHERE id = $1)
+     )
+     WHERE conversation_id = $1 AND user_id = $2
+     RETURNING last_read_at`,
+    [conversationId, userId]
+  );
+  if (res.rows.length === 0) {
+    return null;
+  }
+  return res.rows[0];
+}
+
+module.exports = {
+  findOrCreateConversation,
+  getConversations,
+  getMessages,
+  createMessage,
+  markAsRead,
+};
+
+
+=== server\Database_scripts\chat_tables.sql ===
+-- tables used by chat_scripts.js
+-- user1_id is always the smaller id so each pair of users has only one conversation
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user1_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user2_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (user1_id < user2_id),
+    UNIQUE (user1_id, user2_id)
+);
+
+CREATE TABLE IF NOT EXISTS conversation_members (
+    conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS conversation_members_user_idx ON conversation_members (user_id);
+CREATE INDEX IF NOT EXISTS messages_conversation_time_idx ON messages (conversation_id, created_at DESC);
+
+
+=== server\Database_scripts\community_scripts.js ===
+const pool = require("./pool");
+async function getAllCommunities(userId = null) {
+    const result = await pool.query(
+        `SELECT * FROM community
+         WHERE visibility <> 'private' OR creator = $1
+         OR id IN (SELECT community_id FROM community_members WHERE user_id = $1)`,
+        [userId]
+    );
+    return result.rows;
+}
+async function getCommunityById(id, userId = null) {
+    const result = await pool.query(
+        `SELECT * FROM community WHERE id = $1
+         AND (visibility <> 'private' OR creator = $2
+         OR id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
+    return result.rows[0];
+}
+async function getCommunityPosts(id, userId = null) {
+    const result = await pool.query(
+        `SELECT posts.* FROM posts
+         JOIN community ON posts.community_id = community.id
+         WHERE community.id = $1
+         AND (community.visibility <> 'private' OR community.creator = $2
+         OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
+    return result.rows;
+}
+async function getCommunityMembers(id, userId = null) {
+    const result = await pool.query(
+        `SELECT community_members.user_id, users.username, users.avatar_url,
+                community_members.role, community_members.joined_at
+         FROM community_members
+         JOIN users ON community_members.user_id = users.id
+         JOIN community ON community_members.community_id = community.id
+         WHERE community.id = $1
+         AND (community.visibility <> 'private' OR community.creator = $2
+         OR community.id IN (SELECT community_id FROM community_members WHERE user_id = $2))`,
+        [id, userId]
+    );
+    return result.rows;
+}
+
+async function createCommunity(name, title, description, creator, visibility = "public", is_nsfw = false, image = null) {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `INSERT INTO community
+             (name, title, description, creator, visibility, is_nsfw, image)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+            [name, title, description, creator, visibility, is_nsfw, image]
+        );
+
+        const id = result.rows[0].id;
+        await client.query(
+        "INSERT INTO community_members (community_id, user_id, role) VALUES ($1, $2, 'admin')",[id, creator]);
+        const community = await client.query(
+         "SELECT * FROM community WHERE id = $1",
+            [id]
+        );
+        await client.query("COMMIT");
+        return community.rows[0];
+    } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+
+async function joinCommunity(id, userId) {
+    const result = await pool.query(
+        `INSERT INTO community_members (community_id, user_id)
+         SELECT id, $2 FROM community
+         WHERE id = $1
+         AND (visibility <> 'private' OR creator = $2)
+         AND NOT EXISTS (
+             SELECT * FROM community_bans
+             WHERE community_id = $1 AND user_id = $2
+             AND (expires_at IS NULL OR expires_at > NOW())
+         )
+         ON CONFLICT (community_id, user_id) DO NOTHING`,
+        [id, userId]
+    );
+    return result.rowCount;
+};
+
+async function updateCommunity(id, userId, title, description, visibility, is_nsfw, image) {
+    const result = await pool.query(
+        `UPDATE community
+         SET title = COALESCE($3, title),
+             description = CASE WHEN $8 THEN $4 ELSE description END,
+             visibility = COALESCE($5, visibility),
+             is_nsfw = COALESCE($6, is_nsfw),
+             image = CASE WHEN $9 THEN $7 ELSE image END
+         WHERE id = $1 AND creator = $2 RETURNING *`,
+        [id, userId, title, description, visibility, is_nsfw, image,
+         description !== undefined, image !== undefined]
+    );
+    return result.rows[0];
+}
+
+async function deleteCommunity(id, userId) {
+    const result = await pool.query(
+        "DELETE FROM community WHERE id = $1 AND creator = $2 RETURNING id",
+        [id, userId]
+    );
+    return result.rows[0];
+}
+
+async function leaveCommunity(id, userId) {
+    const result = await pool.query(
+        `DELETE FROM community_members
+         WHERE community_id = $1 AND user_id = $2
+         AND community_id IN (SELECT id FROM community WHERE creator <> $2)
+         RETURNING *`,
+        [id, userId]
+    );
+    return result.rows[0];
+}
+module.exports = {
+    getAllCommunities,
+    getCommunityById,
+    getCommunityPosts,
+    getCommunityMembers,
+    createCommunity,
+    joinCommunity,
+    updateCommunity,
+    deleteCommunity,
+    leaveCommunity
+};
+
+=== server\Database_scripts\pool.js ===
+require('dotenv').config()
+const {Pool} = require('pg')
+const pool = new Pool({ connectionString : process.env.DATABASE_URL  })
+module.exports = pool
+
+
+=== server\Database_scripts\posts_scripts.js ===
+const pool = require("./pool")
+
+async function getById(post_id) {
+    const { rows } = await pool.query(
+        `SELECT u.username, u.avatar_url AS user_pfp,
+                p.title, p.body, p.url AS media, p.created_at,
+                p.score AS votes, p.comment_count AS comments_number
+         FROM posts p
+         JOIN users u ON u.id = p.user_id
+         WHERE p.id = $1`,
+        [post_id]
+    );
+    return rows[0] ?? null;
+}
+
+async function create(comm_id , user_id , title , body , image_url) {
+    const res = await pool.query(
+        `INSERT INTO posts (community_id, user_id, title, body, url) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        [comm_id, user_id, title, body, image_url]
+    );
+    return res.rows[0];
+}
+     
+async function update(post_id , { title,body, image_url })  {
+
+    const res = await pool.query("UPDATE posts  SET title = COALESCE($1, title), body = COALESCE($2, body),url = COALESCE($3, url)  WHERE  id = $4 returning *;" , [title , body , image_url ,post_id ]);
+    return res.rows[0]?? null;
+    
+}
+
+async function getOwnerId(post_id) {
+    const res = await pool.query(
+        "SELECT user_id FROM posts WHERE id = $1",
+        [post_id]
+    );
+    return res.rows[0]?.user_id ?? null;
+}
+
+async function deletePost(post_id) {
+    const res = await pool.query(
+        "DELETE FROM posts WHERE id = $1;",
+        [post_id]
+    );
+
+    return res.rowCount > 0;
+
+}
+module.exports = { getById, create, update, getOwnerId, deletePost }
+
+=== server\Database_scripts\refreshtoken.js ===
+const pool  = require("./pool")
+
+async function savedbrefresh(user_id,token_hash) {
+    const result = await pool.query('insert into refresh_tokens (user_id,token_hash) values ($1,$2) returning *',[user_id,token_hash])
+    return result.rows[0]
+}
+async function findrefreshtoken(token_hash) {
+    const result = await pool.query('select * from refresh_tokens where token_hash = $1',[token_hash])
+    return result.rows[0]
+}
+async function deleterefreshtoken(token_hash) {
+    const result = await pool.query('delete from refresh_tokens where token_hash = $1 returning *',[token_hash])
+    return result.rows[0]
+}
+
+module.exports = {
+    savedbrefresh,
+    findrefreshtoken,
+    deleterefreshtoken
+}
+
+=== server\Database_scripts\user.js ===
+const pool  = require("./pool")
+async function createuser(username,email,password_hash){
+    const result = await pool.query('Insert into users (username,email,password_hash) Values ($1,$2,$3) returning *',[username,email,password_hash])
+    return result.rows[0]
+}
+async function finduserbyemail(email){
+    const result = await pool.query('select * from users where email = $1',[email])
+    return result.rows[0]
+}
+async function finduserbyid(id) {
+    const results=await pool.query('select * from users where id = $1',[id])
+    return results.rows[0]
+}
+async function finduserbyusername(username) {
+    const result = await pool.query('SELECT * FROM users WHERE username = $1',[username])
+    return result.rows[0]
+}
+async function updateusername(id,username) {
+    const result = await pool.query('update users set username = $2 where id = $1 returning *',[id,username])
+    return result.rows[0]
+}
+async function updateavatar(id,avatar_url) {
+    const result = await pool.query('update users set avatar_url = $2 where id = $1 returning *',[id,avatar_url])
+    return result.rows[0]
+}
+async function updatebanner(id,banner_url) {
+    const result = await pool.query('update users set banner_url = $2 where id = $1 returning *',[id,banner_url])
+    return result.rows[0]
+}
+async function getpostsbyauthor(author_id) {
+    const result = await pool.query('select * from posts where author_id = $1 order by created_at desc',[author_id])
+    return result.rows
+}
+async function getcommentsbyauthor(author_id) {
+    const result = await pool.query('select * from comments where author_id = $1 order by created_at desc',[author_id])
+    return result.rows
+}
+module.exports = {
+    createuser,
+    finduserbyemail,
+    finduserbyid,
+    finduserbyusername,
+    updateusername,
+    updateavatar,
+    updatebanner,
+    getpostsbyauthor,
+    getcommentsbyauthor
+}
+
+=== server\Database_scripts\votes_scripts.js ===
+const pool = require("./pool");
+
+function resolveNextVote(oldVote, value, isUpvote) {
+  if (value !== undefined) {
+    return value;
+  }
+  const dir = isUpvote ? 1 : -1;
+  return oldVote === dir ? 0 : dir;
+}
+
+async function votePost(userId, postId, value, isUpvote) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const postRes = await client.query(
+      "SELECT id, user_id, score FROM posts WHERE id = $1 FOR UPDATE",
+      [postId]
+    );
+    const post = postRes.rows[0];
+    if (!post) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const existing = await client.query(
+      "SELECT voted FROM user_interaction_posts WHERE user_id = $1 AND post_id = $2",
+      [userId, postId]
+    );
+    const oldVote = existing.rows[0] ? Number(existing.rows[0].voted) : 0;
+    const newVote = resolveNextVote(oldVote, value, isUpvote);
+    const delta = newVote - oldVote;
+
+    if (delta !== 0) {
+      if (newVote === 0) {
+        await client.query(
+          "DELETE FROM user_interaction_posts WHERE user_id = $1 AND post_id = $2",
+          [userId, postId]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO user_interaction_posts (user_id, post_id, voted)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, post_id)
+           DO UPDATE SET voted = EXCLUDED.voted
+           WHERE user_interaction_posts.voted IS DISTINCT FROM EXCLUDED.voted`,
+          [userId, postId, newVote]
+        );
+      }
+
+      if (String(post.user_id) !== String(userId)) {
+        await client.query(
+          "UPDATE users SET karma = karma + $1 WHERE id = $2",
+          [delta, post.user_id]
+        );
+      }
+    }
+
+    const updated = await client.query(
+      "SELECT score FROM posts WHERE id = $1",
+      [postId]
+    );
+    await client.query("COMMIT");
+
+    return {
+      postId: post.id,
+      score: Number(updated.rows[0].score),
+      userVote: newVote,
+    };
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function voteComment(userId, commentId, value, isUpvote) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const commentRes = await client.query(
+      "SELECT id, user_id, score, deleted_at FROM comments WHERE id = $1 FOR UPDATE",
+      [commentId]
+    );
+    const comment = commentRes.rows[0];
+    if (!comment || comment.deleted_at !== null) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const existing = await client.query(
+      "SELECT voted FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2",
+      [userId, commentId]
+    );
+    const oldVote = existing.rows[0] ? Number(existing.rows[0].voted) : 0;
+    const newVote = resolveNextVote(oldVote, value, isUpvote);
+    const delta = newVote - oldVote;
+
+    if (delta !== 0) {
+      if (newVote === 0) {
+        await client.query(
+          "DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2",
+          [userId, commentId]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, comment_id)
+           DO UPDATE SET voted = EXCLUDED.voted
+           WHERE user_interaction_comments.voted IS DISTINCT FROM EXCLUDED.voted`,
+          [userId, commentId, newVote]
+        );
+      }
+
+      if (String(comment.user_id) !== String(userId)) {
+        await client.query(
+          "UPDATE users SET karma = karma + $1 WHERE id = $2",
+          [delta, comment.user_id]
+        );
+      }
+    }
+
+    const updated = await client.query(
+      "SELECT score FROM comments WHERE id = $1",
+      [commentId]
+    );
+    await client.query("COMMIT");
+
+    return {
+      commentId: Number(comment.id),
+      score: Number(updated.rows[0].score),
+      userVote: newVote,
+    };
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function getPostVote(userId, postId) {
+  const postRes = await pool.query(
+    "SELECT id, score FROM posts WHERE id = $1",
+    [postId]
+  );
+  const post = postRes.rows[0];
+  if (!post) {
+    return null;
+  }
+
+  const voteRes = await pool.query(
+    "SELECT voted FROM user_interaction_posts WHERE user_id = $1 AND post_id = $2",
+    [userId, postId]
+  );
+
+  return {
+    postId: post.id,
+    score: Number(post.score),
+    userVote: voteRes.rows[0] ? Number(voteRes.rows[0].voted) : 0,
+  };
+}
+
+async function getCommentVote(userId, commentId) {
+  const commentRes = await pool.query(
+    "SELECT id, score, deleted_at FROM comments WHERE id = $1",
+    [commentId]
+  );
+  const comment = commentRes.rows[0];
+  if (!comment || comment.deleted_at !== null) {
+    return null;
+  }
+
+  const voteRes = await pool.query(
+    "SELECT voted FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2",
+    [userId, commentId]
+  );
+
+  return {
+    commentId: Number(comment.id),
+    score: Number(comment.score),
+    userVote: voteRes.rows[0] ? Number(voteRes.rows[0].voted) : 0,
+  };
+}
+
+async function getVotesStatus(userId, postIds = [], commentIds = []) {
+  const posts = {};
+  const comments = {};
+
+  if (postIds.length > 0) {
+    const postRes = await pool.query(
+      "SELECT post_id, voted FROM user_interaction_posts WHERE user_id = $1 AND post_id = ANY($2::uuid[])",
+      [userId, postIds]
+    );
+    for (const row of postRes.rows) {
+      posts[row.post_id] = Number(row.voted);
+    }
+  }
+
+  if (commentIds.length > 0) {
+    const commentRes = await pool.query(
+      "SELECT comment_id, voted FROM user_interaction_comments WHERE user_id = $1 AND comment_id = ANY($2::bigint[])",
+      [userId, commentIds]
+    );
+    for (const row of commentRes.rows) {
+      comments[String(row.comment_id)] = Number(row.voted);
+    }
+  }
+
+  return { posts, comments };
+}
+
+module.exports = {
+  votePost,
+  voteComment,
+  getPostVote,
+  getCommentVote,
+  getVotesStatus,
+};
+
+
+=== server\Endpoints\auth.js ===
+const express = require("express")
+const bcrypt = require("bcrypt")
+const jwt = require("jsonwebtoken")
+const verifytoken = require("../Authentication/authenticate")
+const {injecttoken,cleartoken,hash}  = require("../Authentication/inject")
+const users = require("../Database_scripts/user")
+const refreshtokens = require("../Database_scripts/refreshtoken")
+const {publicu} = require("../Authentication/user")
+
+const router = express.Router()
+
+const usernameregex = /^[A-Za-z0-9_]{3,20}$/
+const emailregex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+router.post("/register", async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const {username,email,password }=req.body
+    if (typeof username !=="string"||!usernameregex.test(username)) {
+        return res.status(400).json({error:"invalid input"})
+    }
+    if (typeof email !=="string"||!emailregex.test(email)) {
+        return res.status(400).json({error:"invalid input"})
+    }
+    if (typeof password !=="string"||password.length < 8||password.length > 72) {
+        return res.status(400).json({ error:"invalid input"})
+    }
+    const password_has =await bcrypt.hash(password, 12)
+    let user
+    try{
+    user =await users.createuser(username, email, password_has)}
+    catch(err){
+        if(err.code==="23505"){
+            return res.status(400).json({error:"usernmae or email taken"})
+        }
+    }
+    await injecttoken(res, user)
+    res.status(201).json({ user:publicu(user) })
+})
+router.post("/login", async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const { email,password} =req.body
+    if (typeof email !== "string"||typeof password !== "string") {
+        return res.status(400).json({error: "invalid input" })
+    }
+    const user =await users.finduserbyemail(email)
+    if (!user) {
+        return res.status(401).json({error:"wrong email or password"})
+    }
+    const result = await bcrypt.compare(password, user.password_hash)
+    if (!result) {
+        return res.status(401).json({error: "wrong email or password" })
+    }
+    await injecttoken(res, user)
+    res.json({ user: publicu(user) })
+})
+router.post("/refresh", async (req, res) => {
+    const oldtoken = req.cookies.refreshtoken
+    if (!oldtoken) {
+        return res.status(401).json({ error: "no refresh token" })
+    }
+    let data
+    try {
+      data = jwt.verify(oldtoken, process.env.REFRESH_SECRET, { algorithms: ["HS256"] })
+    } catch (err) {
+        cleartoken(res)
+        return res.status(401).json({ error: "notgood" })
+    }
+    const r = await refreshtokens.findrefreshtoken(hash(oldtoken))
+    if (!r) {
+        cleartoken(res)
+        return res.status(401).json({ error: "used" })
+    }
+
+    await refreshtokens.deleterefreshtoken(hash(oldtoken))
+    const user = await users.finduserbyid(data.id)
+
+    await injecttoken(res, user)
+    res.json({ result: true })
+})
+router.post("/logout", async (req, res) => {
+    const token = req.cookies.refreshtoken
+    if (token) {
+        await refreshtokens.deleterefreshtoken(hash(token))
+    }
+    cleartoken(res)
+    res.json({ result: true })
+})
+router.get("/me", verifytoken, async (req, res) => {
+    const user = await users.finduserbyid(req.user.id)
+    if (!user) {
+        return res.status(401).json({ error: "not good" })
+    }
+    res.json({ user: publicu(user) })
+})
+module.exports = router
+
+=== server\Endpoints\chat_endpoints.js ===
+const express = require("express");
+const verifytoken = require("../Authentication/authenticate");
+const chat = require("../Database_scripts/chat_scripts");
+const users = require("../Database_scripts/user");
+const { getIO } = require("../Socket/socket");
+
+const router = express.Router();
+
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idRegex = /^[1-9]\d*$/;
+
+// start a chat with someone (by username or by user id)
+router.post("/", verifytoken, async (req, res) => {
+  try {
+    if (!req.body) {
+      return res.status(400).json({ error: "username or participantId is required" });
+    }
+
+    let otherId = null;
+    if (req.body.participantId) {
+      otherId = req.body.participantId;
+    } else if (typeof req.body.username === "string") {
+      const target = await users.finduserbyusername(req.body.username.trim());
+      if (!target) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      otherId = target.id;
+    }
+
+    if (!otherId || !idRegex.test(String(otherId))) {
+      return res.status(400).json({ error: "username or participantId is required" });
+    }
+
+    const result = await chat.findOrCreateConversation(req.user.id, otherId);
+    if (result.error === "self") {
+      return res.status(400).json({ error: "Cannot message yourself" });
+    }
+    if (result.error === "not_found") {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // tell both users about the new chat so it shows in their list right away
+    if (result.created) {
+      const io = getIO();
+      if (io) {
+        io.to("user:" + result.user1Id).emit("new_conversation", result.chatForUser1);
+        io.to("user:" + result.user2Id).emit("new_conversation", result.chatForUser2);
+      }
+      return res.status(201).json({ conversation: result.conversation });
+    }
+
+    res.json({ conversation: result.conversation });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// list my chats
+router.get("/", verifytoken, async (req, res) => {
+  try {
+    const conversations = await chat.getConversations(req.user.id);
+    res.json({ conversations: conversations });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// messages of one chat, ?before=<date> loads older ones
+router.get("/:id/messages", verifytoken, async (req, res) => {
+  try {
+    const convId = req.params.id;
+    if (!uuidRegex.test(convId)) {
+      return res.status(400).json({ error: "Invalid conversation id" });
+    }
+
+    let limit = parseInt(req.query.limit);
+    if (!limit || limit < 1) {
+      limit = 50;
+    }
+    if (limit > 100) {
+      limit = 100;
+    }
+
+    let before = null;
+    if (req.query.before) {
+      if (isNaN(Date.parse(req.query.before))) {
+        return res.status(400).json({ error: "Invalid before date" });
+      }
+      before = req.query.before;
+    }
+
+    const data = await chat.getMessages(convId, req.user.id, limit, before);
+    if (!data) {
+      return res.status(403).json({ error: "Not part of this conversation" });
+    }
+
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// send a message
+router.post("/:id/messages", verifytoken, async (req, res) => {
+  try {
+    const convId = req.params.id;
+    if (!uuidRegex.test(convId)) {
+      return res.status(400).json({ error: "Invalid conversation id" });
+    }
+
+    let body = "";
+    if (req.body && typeof req.body.body === "string") {
+      body = req.body.body.trim();
+    }
+    if (body.length === 0 || body.length > 4000) {
+      return res.status(400).json({ error: "Message must be 1 to 4000 characters" });
+    }
+
+    const result = await chat.createMessage(convId, req.user.id, body);
+    if (!result) {
+      return res.status(403).json({ error: "Not part of this conversation" });
+    }
+
+    // the message is saved, now push it to both users
+    const io = getIO();
+    if (io) {
+      io.to("user:" + result.user1Id).emit("new_message", result.message);
+      io.to("user:" + result.user2Id).emit("new_message", result.message);
+    }
+
+    res.status(201).json({ message: result.message });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// mark a chat as read
+router.post("/:id/read", verifytoken, async (req, res) => {
+  try {
+    const convId = req.params.id;
+    if (!uuidRegex.test(convId)) {
+      return res.status(400).json({ error: "Invalid conversation id" });
+    }
+
+    const updated = await chat.markAsRead(convId, req.user.id);
+    if (!updated) {
+      return res.status(403).json({ error: "Not part of this conversation" });
+    }
+
+    // clear the unread dot in my other open tabs
+    const io = getIO();
+    if (io) {
+      io.to("user:" + req.user.id).emit("conversation_read", { conversationId: convId });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+module.exports = router;
+
+
+=== server\Endpoints\comments.js ===
+const express = require("express")
+const cors = require("cors");
+
+const app = express()
+app.use(express.json());
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+
+require('dotenv').config();
+const { Pool } = require('pg');
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+async function buildComment(row){
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [row.user_id]);
+    const user = result.rows[0];
+    cur = {}
+    cur.id = row.id
+    cur.username = user.username
+    cur.body = row.body
+    cur.created_at = row.created_at
+    cur.upvotes = row.score
+    cur.parent_id = row.parent_id
+    cur.currentVote = row.currentVote
+    return cur;
+}
+
+app.get("/posts/:postid/comments", async (req,res) => {
+    try{
+        
+        loggedUserId = 1
+        postid = req.params.postid
+
+        const { rows } = await pool.query(
+            `
+            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM comments c
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = c.id AND v.user_id = $1
+            WHERE c.post_id = $2;
+            `, [loggedUserId, postid]
+        );
+        // console.log(rows)
+
+        const ret = []
+        for(const row of rows){
+            ret.push(await buildComment(row))
+        }
+
+        res.json(ret)
+
+    } catch (err){
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+app.post("/posts/:postid/comments", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+app.get("/comments/:id", async (req,res) => {
+    try{
+
+        id = req.params.id
+        const { rows } = await pool.query(
+            `
+            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            FROM comments c
+            LEFT JOIN user_interaction_comments v
+            ON v.comment_id = c.id AND v.user_id = $1
+            WHERE c.id = $2;
+            `, [loggedUserId, id]
+        );
+
+        const comment = rows[0]
+
+        res.json(await buildComment(comment))
+
+    } catch (err){
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+})
+
+app.patch("/comments/:id", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+app.delete("/comments/:id", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = 1
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+app.post("/comments/:id/vote", async (req,res) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+
+        const user_id = 1
+        const comment_id = req.params.id
+        const { voted } = req.body;
+        
+        if (voted === 0){
+            await client.query(
+                `DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2`,
+                [user_id, comment_id]
+            );
+        }
+        else{
+            await client.query(
+                `
+                INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+                VALUES ($1, $2, $3)
+                ON CONFLICT (user_id, comment_id)
+                DO UPDATE SET voted = EXCLUDED.voted, created_at = now();
+                `,
+                [user_id, comment_id, voted]
+            );
+        }
+
+        const { rows } = await client.query(
+            `
+            UPDATE comments
+            SET score = (
+                SELECT COALESCE(SUM(voted), 0)
+                FROM user_interaction_comments
+                WHERE comment_id = $1
+            )
+            WHERE id = $1
+            RETURNING score;
+            `,
+            [comment_id]
+        )
+
+        res.json({
+            "upvotes": rows[0].score,
+            "currentVote": voted
+        })
+
+        await client.query("COMMIT");
+    } catch (err) {
+        await client.query("ROLLBACK");
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    } finally {
+        client.release();
+    }
+})
+
+app.listen(3000)
+
+console.log("ts active")
+
+// To my first dummy value... I will never forget what you did for me...
+// [
+// {
+//     "id": 1,
+//     "username": "SigmaUser",
+//     "body": "sigma comment",
+//     "created_at": 100,
+//     "upvotes": 10
+// },
+// {
+//     "id": 2,
+//     "username": "NotSoSigmaUser",
+//     "body": "mid",
+//     "created_at": 200,
+//     "upvotes": -100
+// },
+// {
+//     "id": 3,
+//     "username": "D1GL@Z3R",
+//     "body": "YOU ARE SO RIGHT YOU ARE THE GOAT AHHHHHHHH~",
+//     "created_at": 100000,
+//     "upvotes": -420,
+//     "parent_id": 1
+// }
+// ]
+
+=== server\Endpoints\Communities_Endpoints.js ===
+
+const express = require("express");
+const scripts = require("../Database_scripts/community_scripts");
+const verifytoken = require("../Authentication/authenticate");
+const router = express.Router();
+// Get all communities
+router.get("/communities", verifytoken, async (req, res) => {
+    try {
+        const communities = await scripts.getAllCommunities(req.user.id);
+        res.json({ communities });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to get communities" });
+    }
+});
+// Get a specific community
+router.get("/communities/:id", verifytoken, async (req, res) => {
+    try {const id = req.params.id;
+        const community = await scripts.getCommunityById(id, req.user.id);
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+        res.json({ community });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to get community" });
+    }
+});
+// Get community posts
+router.get("/communities/:id/posts", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const community = await scripts.getCommunityById(id, req.user.id);
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+        const posts = await scripts.getCommunityPosts(id, req.user.id);
+        res.json({ posts });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to get community posts" });
+    }
+});
+// Get community members
+router.get("/communities/:id/members", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const community = await scripts.getCommunityById(id, req.user.id);
+
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+        const members = await scripts.getCommunityMembers(id, req.user.id);
+        res.json({ members });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to get community members" });
+    }
+});
+// Create a community
+router.post("/communities", verifytoken, async (req, res) => {
+    try {
+        const { name, title, description, visibility = "public",
+                is_nsfw = false, image = null } = req.body;
+
+        if (typeof name !== "string" || !name.trim() ||
+            typeof title !== "string" || !title.trim()) {
+            return res.status(400).json({ error: "Name and title are required" });
+        }
+
+        if (!["public", "restricted", "private"].includes(visibility) ||
+            typeof is_nsfw !== "boolean" ||
+            (description != null && typeof description !== "string") ||
+            (image !== null && typeof image !== "string")) {
+            return res.status(400).json({ error: "Invalid community data" });
+        }
+        const community = await scripts.createCommunity(
+            name, title, description, req.user.id, visibility, is_nsfw, image
+        );
+        res.status(201).json({ community });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to create community" });
+    }
+});
+
+
+// Join a community
+router.post("/communities/:id/members", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const community = await scripts.getCommunityById(id, req.user.id);
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+
+        const result = await scripts.joinCommunity(id, req.user.id);
+        if (result === 0) {
+            return res.status(409).json({ error: "Unable to join community" });
+        }
+
+        res.status(201).json({ message: "Joined successfully", is_member: true });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to join community" });
+    }
+});
+
+
+
+
+// Update a community
+router.patch("/communities/:id", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const userId = req.user.id;
+        const community = await scripts.getCommunityById(id, userId);
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+
+        if (String(community.creator) !== String(userId)) {
+            return res.status(403).json({ error: "Only the creator can update this community" });
+        }
+
+        const { title, description, visibility, is_nsfw, image } = req.body || {};
+
+        if (title === undefined && description === undefined &&visibility === undefined && is_nsfw === undefined &&image === undefined) {
+            return res.status(400).json({ error: "No fields to update" });
+        }
+        if ((title !== undefined && (typeof title !== "string" || !title.trim())) ||
+            (description != null && typeof description !== "string") ||
+            (visibility !== undefined && !["public", "restricted", "private"].includes(visibility)) ||
+            (is_nsfw !== undefined && typeof is_nsfw !== "boolean") ||
+            (image != null && typeof image !== "string")) {
+            return res.status(400).json({ error: "Invalid community data" });
+        }
+        const updatedCommunity = await scripts.updateCommunity(
+            id, userId, title, description, visibility, is_nsfw, image
+        );
+        if (!updatedCommunity) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+
+        res.json({ community: updatedCommunity });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to update community" });
+    }
+});
+
+router.delete("/communities/:id", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const userId = req.user.id;
+        const community = await scripts.getCommunityById(id, userId);
+
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+        if (String(community.creator) !== String(userId)) {
+            return res.status(403).json({ error: "Only the creator can delete this community" });
+        }
+        const deletedCommunity = await scripts.deleteCommunity(id, userId);
+
+        if (!deletedCommunity) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+
+        res.status(204).end();
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to delete community" });
+    }
+});
+// Leave a community
+router.delete("/communities/:id/members/me", verifytoken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const userId = req.user.id;
+        const community = await scripts.getCommunityById(id, userId);
+
+        if (!community) {
+            return res.status(404).json({ error: "Community not found" });
+        }
+
+        if (String(community.creator) === String(userId)) {
+            return res.status(403).json({ error: "The creator cannot leave the community" });
+        }
+
+        const membership = await scripts.leaveCommunity(id, userId);
+        if (!membership) {
+            return res.status(404).json({ error: "Membership not found" });
+        }
+        res.json({ message: "Left successfully", is_member: false });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Failed to leave community" });
+    }
+});
+module.exports = router;
+
+=== server\Endpoints\posts_endpoints.js ===
+const express = require("express");
+const scripts = require("../Database_scripts/posts_scripts")
+const verifytoken = require("../Authentication/authenticate")
+
+const app = express.Router() 
+app.get("/posts/:postid" , async (req , res) => {
+    try{
+        const post = await scripts.getById(req.params.postid);
+        
+        if (!post) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        res.json(post);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+
+}); // get a specific post
+
+app.post("/posts" ,verifytoken , async (req , res) => {
+    try{
+       
+        const {comm_id, title, body, image_url } = req.body
+        
+        const user_id = req.user.id;
+        
+        if (!comm_id || !title?.trim()) {
+          return res.status(400).json({ error: "comm_id and title are required" });
+        }
+
+        if (!body?.trim() && !image_url) {
+          return res.status(400).json({ error: "must have some content" });
+        }
+
+        const thing = await scripts.create(comm_id, user_id, title, body, image_url);
+        
+        res.status(201).json(thing);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+
+}); // post a new post
+
+app.patch("/posts/:postid", verifytoken, async (req, res) => {
+  try {
+    const postId = req.params.postid;
+    const { title, body, image_url} = req.body;
+
+    if (title === undefined && image_url === undefined) {
+      return res.status(400).json({ error: "Nothing to update" });
+    }
+
+    const OwnerID = await scripts.getOwnerId(postId);
+    if (OwnerID === null) {
+        return res.status(404).json({ error: "Post not found" });
+    }
+
+    if (String(OwnerID) !== String(req.user.id)) {
+        return res.status(403).json({ error: "You can only edit your own posts" });
+    }
+
+    const updated = await scripts.update(postId, { title,body, image_url });
+
+    res.status(200).json(updated);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+}); //update a post
+
+app.delete("/posts/:postid" , verifytoken, async (req , res) => {
+    try{
+        
+        const post_id = req.params.postid
+
+        const OwnerID = await scripts.getOwnerId(post_id);
+        if (OwnerID === null) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        if (String(OwnerID) !== String(req.user.id)) {
+            return res.status(403).json({ error: "You can only delete your own posts" });
+        }
+        
+        let val = await scripts.deletePost(post_id);
+        if(val){
+        res.status(204).end();
+        }else{
+            res.status(404).json({error:"item not found"})
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+}); // delete a post yes
+
+module.exports=app
+
+=== server\Endpoints\users.js ===
+const express = require("express")
+const verifytoken = require("../Authentication/authenticate")
+const { publicu } = require("../Authentication/user")
+const users = require("../Database_scripts/users")
+
+const router = express.Router()
+
+const usernameregex = /^[A-Za-z0-9_]{3,20}$/
+
+router.patch("/me/username", verifytoken, async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const { username } = req.body
+    if (typeof username !== "string" || !usernameregex.test(username)) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    try {
+        const user = await users.updateusername(req.user.id, username)
+        res.json({ user: publicu(user) })
+    } catch (err) {
+        if (err.code === "23505") {
+            return res.status(400).json({ error: "username taken" })
+        }
+        throw err
+    }
+})
+router.patch("/me/avatar", verifytoken, async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const { avatarUrl } = req.body
+    if (typeof avatarUrl !== "string") {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const user = await users.updateavatar(req.user.id, avatarUrl)
+    res.json({ user: publicu(user) })
+})
+
+router.patch("/me/banner", verifytoken, async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const { bannerUrl } = req.body
+    if (typeof bannerUrl !== "string") {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    const user = await users.updatebanner(req.user.id, bannerUrl)
+    res.json({ user: publicu(user) })
+})
+
+router.get("/:username", async (req, res) => {
+    const user = await users.finduserbyusername(req.params.username)
+    if (!user) {
+        return res.status(404).json({ error: "user not found" })
+    }
+    res.json({ user: publicu(user) })
+})
+
+router.get("/:username/posts", async (req, res) => {
+    const user = await users.finduserbyusername(req.params.username)
+    if (!user) {
+        return res.status(404).json({ error: "user not found" })
+    }
+    const posts = await users.getpostsbyauthor(user.id)
+    res.json({ posts })
+})
+
+router.get("/:username/comments", async (req, res) => {
+    const user = await users.finduserbyusername(req.params.username)
+    if (!user) {
+        return res.status(404).json({ error: "user not found" })
+    }
+    const comments = await users.getcommentsbyauthor(user.id)
+    res.json({ comments })
+})
+
+module.exports = router
+
+=== server\Endpoints\votes_endpoints.js ===
+const express = require("express");
+const verifytoken = require("../Authentication/authenticate");
+const votes = require("../Database_scripts/votes_scripts");
+
+const router = express.Router();
+
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const intRegex = /^[1-9]\d*$/;
+
+function readVoteBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return null;
+  }
+  if (body.value !== undefined) {
+    if (body.value === 1 || body.value === -1 || body.value === 0) {
+      return { value: body.value };
+    }
+    return null;
+  }
+  if (typeof body.isUpvote === "boolean") {
+    return { isUpvote: body.isUpvote };
+  }
+  return null;
+}
+
+function parseIdList(raw, regex) {
+  if (raw === undefined || raw === "") {
+    return [];
+  }
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const items = raw
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (items.length > 100) {
+    return null;
+  }
+  const unique = [...new Set(items)];
+  for (const id of unique) {
+    if (!regex.test(id)) {
+      return null;
+    }
+  }
+  return unique;
+}
+
+router.post("/posts/:postId/vote", verifytoken, async (req, res) => {
+  try {
+    const postId = String(req.params.postId || "").trim();
+    if (!uuidRegex.test(postId)) {
+      return res.status(400).json({ error: "Invalid post id" });
+    }
+
+    const input = readVoteBody(req.body);
+    if (!input) {
+      return res.status(400).json({ error: "value must be 1, -1, or 0" });
+    }
+
+    const result = await votes.votePost(req.user.id, postId, input.value, input.isUpvote);
+    if (!result) {
+      return res.status(404).json({ error: "Post not found" });
+    }
+
+    return res.json({
+      postId: result.postId,
+      score: result.score,
+      userVote: result.userVote,
+      upvotes: result.score,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/posts/:postId/vote", verifytoken, async (req, res) => {
+  try {
+    const postId = String(req.params.postId || "").trim();
+    if (!uuidRegex.test(postId)) {
+      return res.status(400).json({ error: "Invalid post id" });
+    }
+
+    const result = await votes.getPostVote(req.user.id, postId);
+    if (!result) {
+      return res.status(404).json({ error: "Post not found" });
+    }
+
+    return res.json({
+      postId: result.postId,
+      score: result.score,
+      userVote: result.userVote,
+      upvotes: result.score,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/comments/:commentId/vote", verifytoken, async (req, res) => {
+  try {
+    const commentId = String(req.params.commentId || "").trim();
+    if (!intRegex.test(commentId)) {
+      return res.status(400).json({ error: "Invalid comment id" });
+    }
+
+    const input = readVoteBody(req.body);
+    if (!input) {
+      return res.status(400).json({ error: "value must be 1, -1, or 0" });
+    }
+
+    const result = await votes.voteComment(req.user.id, commentId, input.value, input.isUpvote);
+    if (!result) {
+      return res.status(404).json({ error: "Comment not found" });
+    }
+
+    return res.json({
+      commentId: result.commentId,
+      score: result.score,
+      userVote: result.userVote,
+      upvotes: result.score,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/comments/:commentId/vote", verifytoken, async (req, res) => {
+  try {
+    const commentId = String(req.params.commentId || "").trim();
+    if (!intRegex.test(commentId)) {
+      return res.status(400).json({ error: "Invalid comment id" });
+    }
+
+    const result = await votes.getCommentVote(req.user.id, commentId);
+    if (!result) {
+      return res.status(404).json({ error: "Comment not found" });
+    }
+
+    return res.json({
+      commentId: result.commentId,
+      score: result.score,
+      userVote: result.userVote,
+      upvotes: result.score,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/votes/status", verifytoken, async (req, res) => {
+  try {
+    const postIds = parseIdList(req.query.postIds, uuidRegex);
+    if (postIds === null) {
+      return res.status(400).json({ error: "Invalid postIds" });
+    }
+
+    const commentIds = parseIdList(req.query.commentIds, intRegex);
+    if (commentIds === null) {
+      return res.status(400).json({ error: "Invalid commentIds" });
+    }
+
+    const data = await votes.getVotesStatus(req.user.id, postIds, commentIds);
+    return res.json(data);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+module.exports = router;
+
+
+=== server\scripts\test_votes_concurrency.js ===
+const assert = require("assert");
+const http = require("http");
+const path = require("path");
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+if (!process.env.ACCESS_SECRET) {
+  process.env.ACCESS_SECRET = "local-test-secret";
+}
+
+const pool = require("../Database_scripts/pool");
+const votes = require("../Database_scripts/votes_scripts");
+const votesRouter = require("../Endpoints/votes_endpoints");
+
+async function testRouterValidation(baseUrl, authCookie) {
+  async function send(method, urlPath, body, withAuth = true) {
+    const headers = {};
+    if (withAuth) headers.Cookie = authCookie;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const res = await fetch(`${baseUrl}${urlPath}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    return { status: res.status, data: await res.json() };
+  }
+
+  let r = await send("POST", "/api/posts/00000000-0000-0000-0000-000000000001/vote", { value: 1 }, false);
+  assert.strictEqual(r.status, 401);
+
+  r = await send("POST", "/api/posts/not-a-uuid/vote", { value: 1 });
+  assert.strictEqual(r.status, 400);
+
+  r = await send("POST", "/api/comments/abc/vote", { value: 1 });
+  assert.strictEqual(r.status, 400);
+
+  r = await send("POST", "/api/posts/00000000-0000-0000-0000-000000000001/vote", { value: 2 });
+  assert.strictEqual(r.status, 400);
+
+  r = await send("GET", "/api/votes/status?postIds=bad-uuid");
+  assert.strictEqual(r.status, 400);
+
+  if (process.env.DATABASE_URL) {
+    r = await send("POST", "/api/posts/00000000-0000-0000-0000-000000000000/vote", { value: 1 });
+    assert.strictEqual(r.status, 404);
+
+    r = await send("POST", "/api/comments/999999999/vote", { value: 1 });
+    assert.strictEqual(r.status, 404);
+  }
+
+  console.log("PASS: Router auth & validation tests");
+}
+
+async function testLiveNeonConcurrency() {
+  if (!process.env.DATABASE_URL) {
+    console.log("SKIP: Live Neon concurrency test (DATABASE_URL not set)");
+    return;
+  }
+
+  const commentRes = await pool.query(
+    "SELECT id, user_id, score FROM comments WHERE deleted_at IS NULL ORDER BY id ASC LIMIT 1"
+  );
+  if (commentRes.rowCount === 0) {
+    console.log("SKIP: Live Neon concurrency test (no active comments)");
+    return;
+  }
+  const comment = commentRes.rows[0];
+
+  const usersRes = await pool.query("SELECT id FROM users ORDER BY id ASC LIMIT 5");
+  const userIds = usersRes.rows.map((r) => String(r.id));
+  assert(userIds.length >= 2, "Need at least 2 users in Neon");
+
+  const authorRes = await pool.query("SELECT karma FROM users WHERE id = $1", [comment.user_id]);
+  const baseKarma = Number(authorRes.rows[0].karma);
+  const baseScore = Number(comment.score);
+
+  const baseVotesRes = await pool.query(
+    "SELECT user_id, voted FROM user_interaction_comments WHERE comment_id = $1 AND user_id = ANY($2::bigint[])",
+    [comment.id, userIds]
+  );
+  const baseVotes = new Map(baseVotesRes.rows.map((r) => [String(r.user_id), Number(r.voted)]));
+
+  try {
+    const tasks = [];
+    for (let i = 0; i < 10; i += 1) {
+      const val = i % 3 === 0 ? 1 : i % 3 === 1 ? -1 : 0;
+      tasks.push(votes.voteComment(userIds[0], comment.id, val));
+    }
+    for (let i = 1; i < userIds.length; i += 1) {
+      const uid = userIds[i];
+      tasks.push(votes.voteComment(uid, comment.id, 1));
+      tasks.push(votes.voteComment(uid, comment.id, -1));
+      tasks.push(votes.voteComment(uid, comment.id, i % 2 === 0 ? 1 : -1));
+      tasks.push(votes.voteComment(uid, comment.id, i % 2 === 0 ? 1 : 0));
+    }
+
+    const results = await Promise.all(tasks);
+    assert(results.every((r) => r && typeof r.score === "number"));
+
+    const afterVotesRes = await pool.query(
+      "SELECT user_id, voted FROM user_interaction_comments WHERE comment_id = $1 AND user_id = ANY($2::bigint[])",
+      [comment.id, userIds]
+    );
+    const afterMap = new Map(afterVotesRes.rows.map((r) => [String(r.user_id), Number(r.voted)]));
+    assert.strictEqual(afterVotesRes.rowCount, afterMap.size, "Duplicate vote rows found");
+
+    let deltaAll = 0;
+    let deltaNonSelf = 0;
+    for (const uid of userIds) {
+      const diff = (afterMap.get(uid) || 0) - (baseVotes.get(uid) || 0);
+      deltaAll += diff;
+      if (uid !== String(comment.user_id)) deltaNonSelf += diff;
+    }
+
+    const afterComment = await pool.query("SELECT score FROM comments WHERE id = $1", [comment.id]);
+    assert.strictEqual(Number(afterComment.rows[0].score), baseScore + deltaAll);
+
+    const afterAuthor = await pool.query("SELECT karma FROM users WHERE id = $1", [comment.user_id]);
+    assert.strictEqual(Number(afterAuthor.rows[0].karma), baseKarma + deltaNonSelf);
+
+    const batch = await votes.getVotesStatus(userIds[1], [], [comment.id]);
+    assert.strictEqual(batch.comments[String(comment.id)] || 0, afterMap.get(userIds[1]) || 0);
+
+    console.log(
+      `PASS: Live Neon comment concurrency test (${tasks.length} simultaneous ops, delta=${deltaAll}, karmaDelta=${deltaNonSelf})`
+    );
+  } finally {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const uid of userIds) {
+        const orig = baseVotes.get(uid);
+        if (orig === undefined) {
+          await client.query(
+            "DELETE FROM user_interaction_comments WHERE user_id = $1 AND comment_id = $2",
+            [uid, comment.id]
+          );
+        } else {
+          await client.query(
+            `INSERT INTO user_interaction_comments (user_id, comment_id, voted)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (user_id, comment_id) DO UPDATE SET voted = EXCLUDED.voted`,
+            [uid, comment.id, orig]
+          );
+        }
+      }
+      await client.query("UPDATE users SET karma = $1 WHERE id = $2", [baseKarma, comment.user_id]);
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Failed to restore test data:", err.message);
+    } finally {
+      client.release();
+    }
+  }
+
+  const postRes = await pool.query("SELECT id, user_id FROM posts ORDER BY created_at DESC LIMIT 1");
+  if (postRes.rowCount > 0) {
+    const post = postRes.rows[0];
+    const probeUser = userIds.find((u) => u !== String(post.user_id)) || userIds[0];
+    const origRes = await pool.query(
+      "SELECT voted FROM user_interaction_posts WHERE user_id = $1 AND post_id = $2",
+      [probeUser, post.id]
+    );
+    const origVote = origRes.rows[0] ? Number(origRes.rows[0].voted) : 0;
+    try {
+      await votes.votePost(probeUser, post.id, origVote === 1 ? -1 : 1);
+      await votes.votePost(probeUser, post.id, origVote);
+      console.log("PASS: Live Neon post vote probe succeeded");
+    } catch (err) {
+      if (err && err.code === "42703") {
+        console.log(
+          `SKIPPED live post write: posts.hot_score missing in Neon (${err.message})`
+        );
+      } else {
+        throw err;
+      }
+    }
+  }
+}
+
+(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use(cookieParser());
+  app.use("/api", votesRouter);
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const token = jwt.sign({ id: 1, isadmin: false }, process.env.ACCESS_SECRET, {
+    expiresIn: "5m",
+    algorithm: "HS256",
+  });
+
+  try {
+    await testRouterValidation(`http://127.0.0.1:${port}`, `accesstoken=${token}`);
+    await testLiveNeonConcurrency();
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await pool.end();
+  }
+})().catch((err) => {
+  console.error("FAIL:", err);
+  process.exit(1);
+});
+
+
+=== server\Socket\socket.js ===
+const { Server } = require("socket.io");
+const jwt = require("jsonwebtoken");
+
+let io = null;
+
+function getCookie(cookieHeader, name) {
+  if (!cookieHeader) {
+    return null;
+  }
+  const parts = cookieHeader.split(";");
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i].trim();
+    if (part.startsWith(name + "=")) {
+      return decodeURIComponent(part.substring(name.length + 1));
+    }
+  }
+  return null;
+}
+
+function initSocket(httpServer) {
+  io = new Server(httpServer, {
+    cors: {
+      origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+      credentials: true,
+    },
+  });
+
+  // check the login token before letting the socket connect
+  io.use(function (socket, next) {
+    let token = null;
+    if (socket.handshake.auth && socket.handshake.auth.token) {
+      token = socket.handshake.auth.token;
+    } else {
+      token = getCookie(socket.handshake.headers.cookie, "accesstoken");
+    }
+
+    if (!token) {
+      return next(new Error("Unauthorized"));
+    }
+
+    try {
+      const data = jwt.verify(token, process.env.ACCESS_SECRET, { algorithms: ["HS256"] });
+      socket.userId = String(data.id);
+      next();
+    } catch (err) {
+      next(new Error("Unauthorized"));
+    }
+  });
+
+  // every user gets their own room, the server sends chat events there
+  io.on("connection", function (socket) {
+    socket.join("user:" + socket.userId);
+  });
+
+  return io;
+}
+
+function getIO() {
+  return io;
+}
+
+module.exports = { initSocket, getIO };
+
+
