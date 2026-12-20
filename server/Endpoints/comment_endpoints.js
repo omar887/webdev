@@ -1,6 +1,8 @@
 const express = require("express")
 const verifytoken = require("../Authentication/authenticate")
 const pool = require("../Database_scripts/pool")
+const { publish } = require("../Kafka/producer")
+const { COMMENT_CREATED } = require("../Kafka/topics")
 
 const router = express.Router()
 
@@ -86,7 +88,15 @@ router.post("/posts/:postid/comments", verifytoken, async (req,res) => {
 
         await client.query("COMMIT");
 
-        res.status(201).json(await buildComment(rows[0]))
+        const comment = rows[0]
+        res.status(201).json(await buildComment(comment))
+
+        publish(COMMENT_CREATED, comment.post_id, {
+            commentId: comment.id,
+            postId: comment.post_id,
+            parentId: comment.parent_id,
+            authorId: comment.user_id,
+        }).catch((err) => console.error("Kafka publish failed:", err.message))
     } catch (err) {
         await client.query("ROLLBACK");
         console.error(err);

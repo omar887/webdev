@@ -3,7 +3,7 @@ const pool = require("../../Database_scripts/pool")
 const { getIO } = require("../../Socket/socket")
 const { COMMENT_CREATED } = require("../topics")
 
-const consumer = kafka.consumer({ groupId: "notifications" })
+const consumer = kafka.consumer({ groupId: "notifications", sessionTimeout: 10000 })
 
 async function handleCommentCreated(comment) {
     // reply to a comment -> notify that comment's author AND the post's author
@@ -63,6 +63,13 @@ async function startNotificationsConsumer() {
     })
 
     console.log("Notifications consumer running")
+}
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, async () => {
+        await consumer.disconnect().catch(() => {})
+        process.exit(0)
+    })
 }
 
 module.exports = { startNotificationsConsumer }

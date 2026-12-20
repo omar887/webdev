@@ -4,7 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "dev": "node --watch app.js",
+    "dev": "node --watch-path=app.js --watch-path=Endpoints --watch-path=Kafka --watch-path=Database_scripts --watch-path=Socket --watch-path=Authentication --watch-path=Cashe --watch-path=Queue --watch-path=AI app.js",
     "start": "node app.js"
   },
   "keywords": [],
