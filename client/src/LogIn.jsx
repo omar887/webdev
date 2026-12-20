@@ -1,17 +1,39 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import api from "./api/axios";
 import "./Auth.css";
 
 function LogIn() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [touched, setTouched] = useState({});
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
+    function markTouched(field) {
+        setTouched((t) => ({ ...t, [field]: true }));
+    }
+
+    function fieldError(field) {
+        if (field === "email") {
+            if (!email) return "Please fill out this field.";
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Invalid email.";
+        }
+        if (field === "password") {
+            if (!password) return "Please fill out this field.";
+        }
+        return "";
+    }
+
     async function handleSubmit(e) {
         e.preventDefault();
+
+        if (fieldError("email") || fieldError("password")) {
+            setTouched({ email: true, password: true });
+            return;
+        }
 
         setError("");
         setLoading(true);
@@ -19,7 +41,7 @@ function LogIn() {
             await api.post("/api/auth/login", { email, password });
             navigate("/");
         } catch (err) {
-            setError(err.response?.data?.error || err.message);
+            setError(err.response ? "Invalid email or password." : "Network error.");
         } finally {
             setLoading(false);
         }
@@ -27,27 +49,55 @@ function LogIn() {
 
     return (
         <div className="auth-overlay">
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <h1>Log In</h1>
 
-                <input
-                    type="email"
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoFocus
-                    required
-                />
+                <div className="auth-field">
+                    <input
+                        type="email"
+                        aria-label="Email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        onBlur={() => markTouched("email")}
+                        autoFocus
+                    />
+                    {!email && (
+                        <span className="auth-placeholder">
+                            Email <span className="auth-required">*</span>
+                        </span>
+                    )}
+                </div>
+                {touched.email && fieldError("email") && <p className="auth-field-error">{fieldError("email")}</p>}
 
-                <input
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                />
+                <div className="auth-field">
+                    <input
+                        type={showPassword ? "text" : "password"}
+                        className="auth-password"
+                        aria-label="Password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        onBlur={() => markTouched("password")}
+                    />
+                    {!password && (
+                        <span className="auth-placeholder">
+                            Password <span className="auth-required">*</span>
+                        </span>
+                    )}
+                    <button
+                        type="button"
+                        className="auth-toggle"
+                        onClick={() => setShowPassword((s) => !s)}
+                    >
+                        {showPassword ? "Hide" : "Show"}
+                    </button>
+                </div>
+                {touched.password && fieldError("password") && <p className="auth-field-error">{fieldError("password")}</p>}
 
-                {error && <p>{error}</p>}
+                {error && <p className="auth-error">{error}</p>}
+
+                <p className="auth-switch">
+                    Don't have an account? <Link to="/register">Sign Up</Link>
+                </p>
 
                 <button type="submit" disabled={loading}>
                     {loading ? "Logging In..." : "Log In"}

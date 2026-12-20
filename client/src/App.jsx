@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import "./CommentStuff.css";
 import PostComments from "./CommentMain";
@@ -13,6 +13,7 @@ function App() {
       <Route path="/chat" element={<Chat />} />
       <Route path="/login" element={<LogIn />} />
       <Route path="/register" element={<SignUp />} />
+      <Route path="/signup" element={<Navigate to="/register" replace />} />
     </Routes>
   );
 }
