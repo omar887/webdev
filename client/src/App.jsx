@@ -7,25 +7,23 @@ import LogIn from "./LogIn";
 import SignUp from "./SignUp";
 import Layout from "./layout";
 import Home from "./home";
-import Search from "./sarch";
+import Search from "./search";
 
 function App() {
   return (
-    <Routes>
-
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/search" element={<Search />} />
-        <Route path="/posts/:postId/comments" element={<PostComments />} />
-        <Route path="/chat" element={<Chat />} />
-      </Route>
-
+  <Routes>
+    <Route element={<Layout />}>
+      <Route path="/" element={<Home />} />
+      <Route path="/search" element={<Search />} />
       <Route path="/posts/:postId/comments" element={<PostComments />} />
       <Route path="/chat" element={<Chat />} />
-      <Route path="/login" element={<LogIn />} />
-      <Route path="/register" element={<SignUp />} />
-      <Route path="/signup" element={<Navigate to="/register" replace />} />
-    </Routes>
+      <Route path="/popular" element={<Home />} />
+    </Route>
+
+    <Route path="/login" element={<LogIn />} />
+    <Route path="/register" element={<SignUp />} />
+    <Route path="/signup" element={<Navigate to="/register" replace />} />
+  </Routes>
   );
 }
 

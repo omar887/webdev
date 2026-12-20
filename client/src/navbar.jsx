@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import  logo  from "./assets/better.png"
 import api from "./api/axios";
 
 export function useMe() {
@@ -23,7 +24,8 @@ export default function Navbar() {
 
   return (
     <header className="navbar">
-      <Link to="/" className="nav-logo">reddit-clone</Link>
+      <Link to="/" className="nav-logo"><img src={logo} alt="tidder" width="150" hight="100" /></Link>
+
 
       <form className="nav-search" onSubmit={onSearch}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" />

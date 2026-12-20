@@ -10,7 +10,7 @@ export default function Layout() {
       <div className="app-body">
         <Sidebar />
         <main className="app-content">
-          <content />
+          <Outlet />
         </main>
       </div>
     </div>
