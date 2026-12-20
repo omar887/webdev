@@ -5,7 +5,11 @@
   "main": "app.js",
   "scripts": {
     "dev": "node --watch app.js",
-    "start": "node app.js"
+    "start": "node app.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:reindex": "node scripts/reindex.js",
+    "db:embed": "node scripts/embed.js",
+    "db:verify": "node scripts/verify_search.js"
   },
   "keywords": [],
   "author": "",

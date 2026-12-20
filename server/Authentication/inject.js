@@ -17,7 +17,7 @@ async function injecttoken(res,user) {
     res.cookie("refreshtoken", refresh, {
         httpOnly: true,
         secure: false,
-        path: "/auth",
+        path: "/api/auth",
         maxAge:7*24*60*60*1000
     })
 
@@ -33,7 +33,7 @@ function cleartoken(res){
     res.clearCookie("refreshtoken", {
         httpOnly: true,
         secure: false,
-        path: "/auth"
+        path: "/api/auth"
     })
 }
 
