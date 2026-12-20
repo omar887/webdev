@@ -1,5 +1,5 @@
-// Rebuilds the derived search index from posts/comments/community.
-// Uses the direct connection because it writes in bulk.
+// Rebuilds search_documents from live posts, comments, community, and users.
+// Uses the direct (unpooled) connection because it writes in bulk.
 
 const path = require("path");
 const dotenv = require("dotenv");
@@ -16,7 +16,6 @@ async function main() {
 
   const client = new Client({ connectionString });
   await client.connect();
-
   try {
     const started = Date.now();
     const { rows } = await client.query("SELECT search_reindex() AS documents");
@@ -33,7 +32,7 @@ async function main() {
     }
 
     await client.query("VACUUM (ANALYZE) search_documents");
-    console.log("[reindex] VACUUM ANALYZE done (refreshes BM25 statistics if 0003 was applied)");
+    console.log("[reindex] VACUUM ANALYZE done");
   } finally {
     await client.end();
   }

@@ -1,36 +1,35 @@
--- 0004_search_neon_compat.sql
--- Reconciles the derived search index (search_documents) triggers and rebuild function
--- with the live Neon Postgres 18 schema (`neondb`), without altering or dropping any
--- existing columns on users, community, posts, or comments.
+-- 0001_search.sql
+-- Single, clean, idempotent search migration aligned with the live Neon Postgres 18 schema.
+-- Never modifies existing app tables (users, community, posts, comments) or post_embeddings.
 --
--- Key differences handled:
---   * posts.community_id (instead of posts.comm_id)
---   * posts has no deleted_at and no flair (flair stored as NULL::text)
---   * posts.hot_score is nullable (falls back to search_reddit_hot(score, created_at))
---   * community.visibility <> 'public' is excluded from search_documents (no leakage)
---   * users.username renames propagate to search_documents.author_name
---
--- Idempotent: safe to re-run.
+--   • Posts, comments, communities, and public users sync synchronously into `search_documents`.
+--   • Private/restricted communities are excluded at write time (no leakage).
+--   • User email and password_hash are never indexed.
+--   • Communities get a dedicated 768-dim `community_embeddings` table (same model as post_embeddings).
+--   • Users intentionally stay lexical + trigram only (no embeddings).
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS vector;
 
--- Self-contained hot score helper so we never conflict with any existing reddit_hot signature.
-CREATE OR REPLACE FUNCTION search_reddit_hot(score INT, created_at TIMESTAMPTZ)
-RETURNS DOUBLE PRECISION LANGUAGE sql IMMUTABLE AS $$
-    SELECT ln(GREATEST(ABS(score), 1)::double precision)
-         + (extract(epoch FROM created_at) / 45000.0);
-$$;
-
--- Ensure search_tsv exists (idempotent if 0002_search.sql already ran).
 CREATE OR REPLACE FUNCTION search_tsv(p_title TEXT, p_community TEXT, p_body TEXT)
 RETURNS TSVECTOR LANGUAGE sql IMMUTABLE AS $$
     SELECT setweight(to_tsvector('english', coalesce(p_title, '')),     'A')
         || setweight(to_tsvector('english', coalesce(p_community, '')), 'B')
-        || setweight(to_tsvector('english', coalesce(p_body, '')),     'C');
+        || setweight(to_tsvector('english', coalesce(p_body, '')),      'C');
+$$;
+
+-- Local copy of Reddit hot ranking so search never depends on an external function signature.
+CREATE OR REPLACE FUNCTION search_reddit_hot(score INT, created_at TIMESTAMPTZ)
+RETURNS DOUBLE PRECISION LANGUAGE sql IMMUTABLE AS $$
+    SELECT round(
+        (sign(score) * log(10, greatest(abs(score), 1))
+         + (extract(epoch FROM created_at) - 1134028003) / 45000.0)::numeric,
+        7
+    )::double precision;
 $$;
 
 CREATE TABLE IF NOT EXISTS search_documents (
-    doc_type       TEXT NOT NULL CHECK (doc_type IN ('post', 'comment', 'community')),
+    doc_type       TEXT NOT NULL CHECK (doc_type IN ('post', 'comment', 'community', 'user')),
     doc_id         TEXT NOT NULL,
     post_id        TEXT,
     community_id   BIGINT,
@@ -40,7 +39,6 @@ CREATE TABLE IF NOT EXISTS search_documents (
     title          TEXT,
     body           TEXT,
     url            TEXT,
-    flair          TEXT,
     tsv            TSVECTOR NOT NULL,
     score          INTEGER NOT NULL DEFAULT 0,
     comment_count  INTEGER NOT NULL DEFAULT 0,
@@ -67,15 +65,28 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_author
 CREATE INDEX IF NOT EXISTS idx_search_documents_post
     ON search_documents (post_id) WHERE doc_type = 'comment';
 
+-- Dedicated 768-dim vectors for public communities (gemini-embedding-001).
+-- Posts reuse the existing `post_embeddings` table owned by the RabbitMQ pipeline.
+CREATE TABLE IF NOT EXISTS community_embeddings (
+    community_id BIGINT PRIMARY KEY REFERENCES community(id) ON DELETE CASCADE,
+    model        TEXT NOT NULL DEFAULT 'gemini-embedding-001',
+    content_hash TEXT,
+    embedding    vector(768) NOT NULL,
+    embedded_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_embeddings_hnsw
+    ON community_embeddings USING hnsw (embedding vector_cosine_ops);
+
 ------------------------------------------------------------------ posts → search_documents
 
 CREATE OR REPLACE FUNCTION search_sync_post()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
     v_community_name TEXT;
-    v_visibility     TEXT;
-    v_is_nsfw        BOOLEAN;
     v_author_name    TEXT;
+    v_is_nsfw        BOOLEAN;
+    v_visibility     TEXT;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         DELETE FROM search_documents WHERE doc_type = 'post' AND doc_id = OLD.id::text;
@@ -83,8 +94,8 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT c.name::text, c.visibility, c.is_nsfw, u.username::text
-      INTO v_community_name, v_visibility, v_is_nsfw, v_author_name
+    SELECT c.name::text, c.is_nsfw, c.visibility, u.username::text
+      INTO v_community_name, v_is_nsfw, v_visibility, v_author_name
       FROM community c
       JOIN users u ON u.id = NEW.user_id
      WHERE c.id = NEW.community_id;
@@ -97,10 +108,10 @@ BEGIN
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     ) VALUES (
         'post', NEW.id::text, NULL, NEW.community_id, v_community_name, NEW.user_id, v_author_name,
-        NEW.title, NEW.body, NEW.url, NULL::text,
+        NEW.title, NEW.body, NEW.url,
         search_tsv(NEW.title, v_community_name, coalesce(NEW.body, '') || ' ' || coalesce(NEW.url, '')),
         NEW.score, NEW.comment_count,
         coalesce(NEW.hot_score, search_reddit_hot(NEW.score, NEW.created_at)),
@@ -114,7 +125,6 @@ BEGIN
         title          = EXCLUDED.title,
         body           = EXCLUDED.body,
         url            = EXCLUDED.url,
-        flair          = EXCLUDED.flair,
         tsv            = EXCLUDED.tsv,
         score          = EXCLUDED.score,
         comment_count  = EXCLUDED.comment_count,
@@ -138,9 +148,9 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
     v_community_id   BIGINT;
     v_community_name TEXT;
-    v_visibility     TEXT;
-    v_is_nsfw        BOOLEAN;
     v_author_name    TEXT;
+    v_is_nsfw        BOOLEAN;
+    v_visibility     TEXT;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         DELETE FROM search_documents WHERE doc_type = 'comment' AND doc_id = OLD.id::text;
@@ -152,8 +162,8 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT p.community_id, c.name::text, c.visibility, c.is_nsfw, u.username::text
-      INTO v_community_id, v_community_name, v_visibility, v_is_nsfw, v_author_name
+    SELECT p.community_id, c.name::text, c.is_nsfw, c.visibility, u.username::text
+      INTO v_community_id, v_community_name, v_is_nsfw, v_visibility, v_author_name
       FROM posts p
       JOIN community c ON c.id = p.community_id
       JOIN users u ON u.id = NEW.user_id
@@ -166,10 +176,10 @@ BEGIN
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     ) VALUES (
         'comment', NEW.id::text, NEW.post_id::text, v_community_id, v_community_name,
-        NEW.user_id, v_author_name, NULL, NEW.body, NULL, NULL::text,
+        NEW.user_id, v_author_name, NULL, NEW.body, NULL,
         search_tsv('', v_community_name, NEW.body),
         NEW.score, 0, search_reddit_hot(NEW.score, NEW.created_at), NEW.created_at,
         coalesce(v_is_nsfw, false)
@@ -196,22 +206,23 @@ CREATE TRIGGER comments_search_sync
 AFTER INSERT OR UPDATE OR DELETE ON comments
 FOR EACH ROW EXECUTE FUNCTION search_sync_comment();
 
------------------------------------------------------------- community → search_documents
+--------------------------------------------------------------- community → search_documents
 
 CREATE OR REPLACE FUNCTION search_sync_community()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'DELETE' OR NEW.visibility <> 'public' THEN
-        DELETE FROM search_documents WHERE community_id = COALESCE(OLD.id, NEW.id);
+        DELETE FROM search_documents
+         WHERE community_id = CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END;
         RETURN NULL;
     END IF;
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     ) VALUES (
         'community', NEW.id::text, NULL, NEW.id, NEW.name::text, NEW.creator, NULL,
-        NEW.name::text, NEW.title || ' ' || coalesce(NEW.description, ''), NULL, NULL::text,
+        NEW.name::text, NEW.title || ' ' || coalesce(NEW.description, ''), NULL,
         search_tsv(NEW.name::text || ' ' || NEW.title, NEW.name::text, NEW.description),
         NEW.member_count, 0, 0, NEW.created_at, coalesce(NEW.is_nsfw, false)
     )
@@ -224,14 +235,14 @@ BEGIN
         created_at     = EXCLUDED.created_at,
         is_nsfw        = EXCLUDED.is_nsfw;
 
-    -- Backfill posts and comments when a community becomes public.
+    -- Backfill posts and comments when a community transitions from non-public to public.
     IF TG_OP = 'UPDATE' AND OLD.visibility <> 'public' AND NEW.visibility = 'public' THEN
         INSERT INTO search_documents (
             doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-            title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+            title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
         )
         SELECT 'post', p.id::text, NULL, p.community_id, NEW.name::text, p.user_id, u.username::text,
-               p.title, p.body, p.url, NULL::text,
+               p.title, p.body, p.url,
                search_tsv(p.title, NEW.name::text, coalesce(p.body, '') || ' ' || coalesce(p.url, '')),
                p.score, p.comment_count,
                coalesce(p.hot_score, search_reddit_hot(p.score, p.created_at)),
@@ -240,14 +251,11 @@ BEGIN
           JOIN users u ON u.id = p.user_id
          WHERE p.community_id = NEW.id
         ON CONFLICT (doc_type, doc_id) DO UPDATE SET
-            community_id   = EXCLUDED.community_id,
             community_name = EXCLUDED.community_name,
-            author_id      = EXCLUDED.author_id,
             author_name    = EXCLUDED.author_name,
             title          = EXCLUDED.title,
             body           = EXCLUDED.body,
             url            = EXCLUDED.url,
-            flair          = EXCLUDED.flair,
             tsv            = EXCLUDED.tsv,
             score          = EXCLUDED.score,
             comment_count  = EXCLUDED.comment_count,
@@ -257,10 +265,10 @@ BEGIN
 
         INSERT INTO search_documents (
             doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-            title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+            title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
         )
         SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, NEW.name::text, cm.user_id,
-               u.username::text, NULL, cm.body, NULL, NULL::text,
+               u.username::text, NULL, cm.body, NULL,
                search_tsv('', NEW.name::text, cm.body),
                cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
                coalesce(NEW.is_nsfw, false)
@@ -270,10 +278,7 @@ BEGIN
          WHERE p.community_id = NEW.id
            AND cm.deleted_at IS NULL
         ON CONFLICT (doc_type, doc_id) DO UPDATE SET
-            post_id        = EXCLUDED.post_id,
-            community_id   = EXCLUDED.community_id,
             community_name = EXCLUDED.community_name,
-            author_id      = EXCLUDED.author_id,
             author_name    = EXCLUDED.author_name,
             body           = EXCLUDED.body,
             tsv            = EXCLUDED.tsv,
@@ -302,40 +307,63 @@ CREATE TRIGGER community_search_sync
 AFTER INSERT OR UPDATE OR DELETE ON community
 FOR EACH ROW EXECUTE FUNCTION search_sync_community();
 
----------------------------------------------------------------- users → search_documents
+------------------------------------------------------------------- users → search_documents
 
 CREATE OR REPLACE FUNCTION search_sync_user()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
-    IF NEW.username IS DISTINCT FROM OLD.username THEN
+    IF TG_OP = 'DELETE' THEN
+        DELETE FROM search_documents WHERE doc_type = 'user' AND doc_id = OLD.id::text;
+        RETURN NULL;
+    END IF;
+
+    INSERT INTO search_documents (
+        doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
+    ) VALUES (
+        'user', NEW.id::text, NULL, NULL, NULL, NEW.id, NEW.username::text,
+        NEW.username::text, NULL, NULL,
+        setweight(to_tsvector('english', coalesce(NEW.username::text, '')), 'A'),
+        NEW.karma, 0, 0, NEW.created_at, false
+    )
+    ON CONFLICT (doc_type, doc_id) DO UPDATE SET
+        author_name = EXCLUDED.author_name,
+        title       = EXCLUDED.title,
+        tsv         = EXCLUDED.tsv,
+        score       = EXCLUDED.score,
+        created_at  = EXCLUDED.created_at;
+
+    IF TG_OP = 'UPDATE' AND NEW.username IS DISTINCT FROM OLD.username THEN
         UPDATE search_documents
            SET author_name = NEW.username::text
-         WHERE author_id = NEW.id;
+         WHERE author_id = NEW.id
+           AND doc_type <> 'user';
     END IF;
+
     RETURN NULL;
 END;
 $$;
 
 DROP TRIGGER IF EXISTS users_search_sync ON users;
 CREATE TRIGGER users_search_sync
-AFTER UPDATE OF username ON users
+AFTER INSERT OR UPDATE OF username, karma OR DELETE ON users
 FOR EACH ROW EXECUTE FUNCTION search_sync_user();
 
------------------------------------------------------------------------ full rebuild
+------------------------------------------------------------------------------- full rebuild
 
 CREATE OR REPLACE FUNCTION search_reindex()
 RETURNS BIGINT LANGUAGE plpgsql AS $$
 DECLARE
     v_count BIGINT;
 BEGIN
-    TRUNCATE search_documents CASCADE;
+    TRUNCATE search_documents;
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     )
     SELECT 'post', p.id::text, NULL, p.community_id, c.name::text, p.user_id, u.username::text,
-           p.title, p.body, p.url, NULL::text,
+           p.title, p.body, p.url,
            search_tsv(p.title, c.name::text, coalesce(p.body, '') || ' ' || coalesce(p.url, '')),
            p.score, p.comment_count,
            coalesce(p.hot_score, search_reddit_hot(p.score, p.created_at)),
@@ -347,10 +375,10 @@ BEGIN
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     )
     SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, c.name::text, cm.user_id,
-           u.username::text, NULL, cm.body, NULL, NULL::text,
+           u.username::text, NULL, cm.body, NULL,
            search_tsv('', c.name::text, cm.body),
            cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
            coalesce(c.is_nsfw, false)
@@ -363,14 +391,24 @@ BEGIN
 
     INSERT INTO search_documents (
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
-        title, body, url, flair, tsv, score, comment_count, hot_score, created_at, is_nsfw
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     )
     SELECT 'community', c.id::text, NULL, c.id, c.name::text, c.creator, NULL,
-           c.name::text, c.title || ' ' || coalesce(c.description, ''), NULL, NULL::text,
+           c.name::text, c.title || ' ' || coalesce(c.description, ''), NULL,
            search_tsv(c.name::text || ' ' || c.title, c.name::text, c.description),
            c.member_count, 0, 0, c.created_at, coalesce(c.is_nsfw, false)
       FROM community c
      WHERE c.visibility = 'public';
+
+    INSERT INTO search_documents (
+        doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
+        title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
+    )
+    SELECT 'user', u.id::text, NULL, NULL, NULL, u.id, u.username::text,
+           u.username::text, NULL, NULL,
+           setweight(to_tsvector('english', coalesce(u.username::text, '')), 'A'),
+           u.karma, 0, 0, u.created_at, false
+      FROM users u;
 
     SELECT count(*) INTO v_count FROM search_documents;
     RETURN v_count;

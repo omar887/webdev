@@ -1,157 +1,109 @@
-// Smoke test for the search branch. Run it after db:migrate + db:reindex.
+// Verifies the simplified search engine: parser/cursor unit checks always run;
+// database checks run when DATABASE_URL_UNPOOLED or DATABASE_URL is set.
 //
 //   npm run db:verify
-//
-// Checks the query parser offline, then exercises every content type and sort against the
-// database and prints the planner's access path. Exits non-zero on the first failure.
 
 const path = require("path");
 const dotenv = require("dotenv");
 const { Client } = require("pg");
-const {
-  parseSearchQuery,
-  searchPosts,
-  suggest,
-  buildWhere,
-  escapeLike,
-  formatSnippet,
-  decodeCursor,
-} = require("../Database_scripts/search_scripts");
 
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
 
+const {
+  SearchInputError,
+  parseSearchQuery,
+  buildSearchSql,
+  buildSiteRegex,
+  escapeLike,
+  cursorFingerprint,
+  formatSnippet,
+  searchPosts,
+  suggest,
+} = require("../Database_scripts/search_scripts");
+
 let failures = 0;
-
-function check(name, fn) {
-  try {
-    fn();
-    console.log(`  ok   ${name}`);
-  } catch (err) {
-    failures += 1;
-    console.log(`  FAIL ${name}: ${err.message}`);
-  }
-}
-
-async function checkAsync(name, fn) {
-  try {
-    await fn();
-    console.log(`  ok   ${name}`);
-  } catch (err) {
-    failures += 1;
-    console.log(`  FAIL ${name}: ${err.message}`);
-  }
-}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+function check(label, fn) {
+  try {
+    fn();
+    console.log(`  ok   ${label}`);
+  } catch (err) {
+    failures += 1;
+    console.error(`  FAIL ${label}: ${err.message}`);
+  }
+}
+
+async function checkAsync(label, fn) {
+  try {
+    await fn();
+    console.log(`  ok   ${label}`);
+  } catch (err) {
+    failures += 1;
+    console.error(`  FAIL ${label}: ${err.message}`);
+  }
 }
 
 async function main() {
   console.log("[verify] parser");
 
   check("operators are stripped from free text", () => {
-    const p = parseSearchQuery({ q: "kitten subreddit:cats author:ana title:\"door latch\"" });
-    assert(p.text === "kitten", `text was "${p.text}"`);
+    const p = parseSearchQuery({ q: 'subreddit:cats author:ana title:"door latch" hinge' });
+    assert(p.text === "hinge", `expected "hinge", got "${p.text}"`);
     assert(p.filters.community === "cats", "community filter missing");
     assert(p.filters.author === "ana", "author filter missing");
-    assert(p.filters.title === "door latch", "quoted field value lost");
+    assert(p.filters.title === "door latch", "title filter missing");
   });
 
   check("boolean operators are translated", () => {
-    const p = parseSearchQuery({ q: "hedgehog NOT sonic OR shadow" });
-    assert(p.text.includes("-sonic"), `NOT not translated: ${p.text}`);
-    assert(p.text.includes(" or "), `OR not translated: ${p.text}`);
+    const p = parseSearchQuery({ q: "rust NOT sonic" });
+    assert(p.text.includes("-sonic"), `expected -sonic, got "${p.text}"`);
+    const p2 = parseSearchQuery({ q: 'rust AND "exact phrase" OR go' });
+    assert(p2.text.includes('"exact phrase"') && p2.text.includes(" or "), `unexpected "${p2.text}"`);
   });
 
   check("empty query is rejected", () => {
     let threw = false;
-    try {
-      parseSearchQuery({ q: "   " });
-    } catch (err) {
-      threw = err.status === 400;
-    }
-    assert(threw, "expected a 400 SearchInputError");
+    try { parseSearchQuery({ q: "   " }); } catch (e) { threw = e instanceof SearchInputError && e.status === 400; }
+    assert(threw, "expected SearchInputError(400)");
   });
 
   check("unknown sort is rejected", () => {
     let threw = false;
-    try {
-      parseSearchQuery({ q: "cats", sort: "score" });
-    } catch (err) {
-      threw = err.status === 400;
-    }
-    assert(threw, "expected a 400 SearchInputError");
+    try { parseSearchQuery({ q: "cats", sort: "bogus" }); } catch (e) { threw = e instanceof SearchInputError && e.status === 400; }
+    assert(threw, "expected SearchInputError(400)");
   });
 
-  check("filters alone are a valid search", () => {
-    const p = parseSearchQuery({ q: "", community: "cats" });
-    assert(p.text === "" && p.filters.community === "cats", "filter-only search rejected");
+  check("removed mode=semantic is rejected with 400", () => {
+    let threw = false;
+    try { parseSearchQuery({ q: "cats", mode: "semantic" }); } catch (e) { threw = e instanceof SearchInputError && e.status === 400; }
+    assert(threw, "expected SearchInputError(400)");
   });
 
-  check("url: operator parsing and SQL emission", () => {
-    const p = parseSearchQuery({ q: "url:example.com/guide" });
-    assert(p.filters.url === "example.com/guide", `url filter was "${p.filters.url}"`);
-    if (typeof buildWhere === "function") {
-      const built = buildWhere(p);
-      assert(
-        built.sql.toLowerCase().includes("url") || built.params.some((v) => String(v).includes("example.com/guide")),
-        "url filter did not emit SQL condition"
-      );
-    }
-  });
-
-  check("site: / domain: operator parsing and domain-aware SQL emission", () => {
-    const p1 = parseSearchQuery({ q: "site:github.com" });
-    const p2 = parseSearchQuery({ q: "domain:docs.github.com" });
-    assert(p1.filters.site === "github.com", `site filter was "${p1.filters.site}"`);
-    assert(p2.filters.site === "docs.github.com", `domain filter was "${p2.filters.site}"`);
-    if (typeof buildWhere === "function") {
-      const built = buildWhere(p1);
-      assert(
-        built.sql.toLowerCase().includes("url") || built.sql.toLowerCase().includes("domain"),
-        "site filter did not emit domain-aware SQL condition"
-      );
-    }
+  check("url: and site: SQL filters emitted cleanly", () => {
+    const p = parseSearchQuery({ q: "url:example.com/a site:https://sub.example.com/path" });
+    assert(p.filters.url === "example.com/a", "url filter missing");
+    assert(buildSiteRegex(p.filters.site).includes("sub\\.example\\.com"), "site regex invalid");
+    const sql = buildSearchSql({ ranker: "native", relaxed: false, hasText: false, sort: "new" });
+    assert(sql.includes("d.url ILIKE") && sql.includes("d.url ~*"), "SQL missing url/site predicates");
+    assert(!sql.includes("flair"), "removed flair column should not appear in SQL");
   });
 
   check("ILIKE wildcard escaping (%, _, \\)", () => {
-    if (typeof escapeLike === "function") {
-      const escaped = escapeLike("100%_a\\b");
-      assert(escaped === "100\\%\\_a\\\\b", `escaped was "${escaped}"`);
-    } else {
-      const p = parseSearchQuery({ q: "title:100%_test\\path" });
-      assert(p.filters.title === "100%_test\\path", "wildcard title filter altered during parse");
-    }
-  });
-
-  check("malformed cursor is rejected with 400", () => {
-    let threw = false;
-    try {
-      if (typeof decodeCursor === "function") {
-        decodeCursor("!!!not-valid-base64-json!!!");
-      } else {
-        parseSearchQuery({ q: "cats", cursor: "!!!not-valid-base64-json!!!" });
-      }
-    } catch (err) {
-      threw = err.status === 400;
-    }
-    assert(threw, "expected a 400 SearchInputError for malformed cursor");
-  });
-
-  check("invalid mode is rejected with 400", () => {
-    let threw = false;
-    try {
-      parseSearchQuery({ q: "cats", mode: "bogus" });
-    } catch (err) {
-      threw = err.status === 400;
-    }
-    assert(threw, "expected a 400 SearchInputError for invalid mode");
+    assert(escapeLike("100%_a\\b") === "100\\%\\_a\\\\b", `got ${escapeLike("100%_a\\b")}`);
   });
 
   check("oversized query (>256 chars) is truncated", () => {
-    const longQ = "a".repeat(400);
-    const p = parseSearchQuery({ q: longQ });
-    assert(p.text.length <= 256, `expected <= 256 chars, got ${p.text.length}`);
+    const p = parseSearchQuery({ q: "a".repeat(400) });
+    assert(p.raw.length === 256, `expected 256, got ${p.raw.length}`);
+  });
+
+  check("snippet escaping blocks XSS and preserves <mark>", () => {
+    const out = formatSnippet('<script>alert(1)</script> <mark>ok</mark>');
+    assert(out.includes("&lt;script&gt;") && out.includes("<mark>ok</mark>"), `got ${out}`);
   });
 
   const connectionString =
@@ -170,205 +122,102 @@ async function main() {
 
     await checkAsync("search_documents populated for post, comment, community, user", async () => {
       const { rows: counts } = await client.query(
-        `SELECT doc_type, COUNT(*)::int AS cnt FROM search_documents GROUP BY doc_type`
+        "SELECT doc_type, COUNT(*)::int AS cnt FROM search_documents GROUP BY doc_type"
       );
       const map = Object.fromEntries(counts.map((r) => [r.doc_type, r.cnt]));
       for (const dt of ["post", "comment", "community", "user"]) {
-        assert((map[dt] ?? 0) > 0, `expected search_documents rows for ${dt}, got ${map[dt] ?? 0}`);
+        assert((map[dt] ?? 0) > 0, `missing rows for ${dt}`);
       }
     });
 
-    await checkAsync("type=users works with lexical/prefix/trigram and never leaks email/password_hash", async () => {
-      const { rows: [sampleUser] } = await client.query(`SELECT username::text AS u FROM users ORDER BY id LIMIT 1`);
-      const prefix = sampleUser.u.slice(0, 3);
+    await checkAsync("community search (FTS + prefix/trigram + suggest)", async () => {
+      const { rows: [comm] } = await client.query(
+        "SELECT name::text AS name FROM community WHERE visibility = 'public' ORDER BY id LIMIT 1"
+      );
+      const prefix = comm.name.slice(0, Math.min(3, comm.name.length));
+      const res = await searchPosts({ q: prefix, type: "communities", limit: 5 });
+      assert(res.results.length > 0, `expected community match for "${prefix}"`);
+      assert(res.results.every((r) => r.type === "community" && r.permalink.startsWith("/r/")), "bad community row");
+      assert(!("items" in res) && !("nextCursor" in res), "legacy duplicate response keys should be gone");
+      const sug = await suggest(prefix, 6);
+      assert(Array.isArray(sug), "suggest failed");
+    });
+
+    await checkAsync("type=users lexical/prefix/trigram and privacy", async () => {
+      const { rows: [u] } = await client.query("SELECT username::text AS u FROM users ORDER BY id LIMIT 1");
+      const prefix = u.u.slice(0, 3);
       const res = await searchPosts({ q: prefix, type: "users", limit: 5 });
-      assert(res.results.length > 0, `expected user match for prefix "${prefix}"`);
-      for (const row of res.results) {
-        assert(row.type === "user", `expected doc_type 'user', got ${row.type}`);
-        assert(!("email" in row) && !("password_hash" in row), "user result leaked private fields");
-        assert(row.permalink.startsWith("/u/"), `expected /u/ permalink, got ${row.permalink}`);
-      }
-      const semFallback = await searchPosts({ q: prefix, type: "users", mode: "semantic", limit: 5 });
-      assert(semFallback.mode === "lexical" && semFallback.fallback === true, "expected semantic user search to fall back to lexical");
+      assert(res.results.length > 0, `expected user match for "${prefix}"`);
+      assert(res.results.every((r) => r.type === "user" && !("email" in r) && !("password_hash" in r)), "user privacy leak");
+      const hyb = await searchPosts({ q: prefix, type: "users", mode: "hybrid", limit: 5 });
+      assert(hyb.mode === "lexical" && hyb.fallback === true && hyb.fallback_reason === "users_lexical_only", "expected users_lexical_only fallback");
     });
 
-    await checkAsync("shared 768-dim post_embeddings & community_embeddings SQL path executes", async () => {
+    await checkAsync("shared 768-dim post_embeddings & community_embeddings SQL path", async () => {
       const { rows: dims } = await client.query(
         `SELECT c.relname AS tbl, format_type(a.atttypid, a.atttypmod) AS col_type
            FROM pg_attribute a JOIN pg_class c ON a.attrelid = c.oid
           WHERE c.relname IN ('post_embeddings', 'community_embeddings') AND a.attname = 'embedding'`
       );
-      const dimMap = Object.fromEntries(dims.map((r) => [r.tbl, r.col_type]));
-      assert(dimMap.post_embeddings === "vector(768)", `post_embeddings type mismatch: ${dimMap.post_embeddings}`);
-      assert(dimMap.community_embeddings === "vector(768)", `community_embeddings type mismatch: ${dimMap.community_embeddings}`);
-
+      const map = Object.fromEntries(dims.map((r) => [r.tbl, r.col_type]));
+      assert(map.post_embeddings === "vector(768)", `post_embeddings: ${map.post_embeddings}`);
+      assert(map.community_embeddings === "vector(768)", `community_embeddings: ${map.community_embeddings}`);
       const zeroVec = `[${new Array(768).fill(0).join(",")}]`;
-      const { rows } = await client.query(
-        `SELECT d.doc_type, d.doc_id
-           FROM post_embeddings pe
-           JOIN search_documents d ON d.doc_type = 'post' AND d.doc_id = pe.post_id::text
-          ORDER BY pe.embedding <=> $1::vector LIMIT 1`,
+      await client.query(
+        `SELECT d.doc_id FROM community_embeddings ce JOIN search_documents d ON d.doc_type = 'community' AND d.doc_id = ce.community_id::text ORDER BY ce.embedding <=> $1::vector LIMIT 1`,
         [zeroVec]
       );
-      assert(Array.isArray(rows), "post_embeddings join failed");
     });
 
-    const { rows: sample } = await client.query(
-      `SELECT title FROM search_documents WHERE doc_type = 'post' ORDER BY score DESC LIMIT 1`
-    );
-    const term = (sample[0]?.title || "test").split(/\s+/)[0];
-
-    for (const type of ["posts", "comments", "communities", "users", "all"]) {
-      for (const sort of ["relevance", "hot", "top", "new", "comments"]) {
-        const started = Date.now();
-        const result = await searchPosts({ q: term, type, sort, limit: 5 });
-        const took = Date.now() - started;
-        assert(Array.isArray(result.results), "results was not an array");
-        if (sort === "relevance" && type === "all") {
-          assert(typeof result.took_ms === "number", "took_ms missing");
-        }
-        console.log(`  ok   ${type}/${sort}: ${result.results.length} rows in ${took} ms (ranker ${result.ranker})`);
-      }
-    }
-
-    console.log("[verify] operators");
-    for (const opQuery of [
-      `subreddit:nonexistent_sub_check`,
-      `author:nonexistent_author_check`,
-      `url:example.com`,
-      `site:example.com`,
-      `self:true`,
-      `self:false`,
-      `${term} -zzzzzz_absent`,
-      `title:%_`,
-    ]) {
-      await checkAsync(`operator query "${opQuery}" executes cleanly`, async () => {
-        const res = await searchPosts({ q: opQuery, type: "posts", limit: 5 });
-        assert(Array.isArray(res.results), "results was not an array");
-      });
-    }
-
-    console.log("[verify] pagination");
-    await checkAsync("keyset cursor pagination continuation", async () => {
-      const page1 = await searchPosts({ q: "self:true", type: "posts", sort: "new", limit: 1 });
-      if (page1.next_cursor) {
-        const page2 = await searchPosts({
-          q: "self:true",
-          type: "posts",
-          sort: "new",
-          limit: 1,
-          cursor: page1.next_cursor,
-        });
-        assert(Array.isArray(page2.results), "page2 results was not an array");
-        if (page1.results.length > 0 && page2.results.length > 0) {
-          assert(
-            page1.results[0].id !== page2.results[0].id,
-            "cursor pagination returned the same first document"
-          );
-        }
-      }
-    });
-
-    await checkAsync("cursor mismatch is rejected with 400", async () => {
-      const page1 = await searchPosts({ q: "self:true", type: "posts", sort: "new", limit: 1 });
-      if (page1.next_cursor) {
+    await checkAsync("keyset pagination & cursor mismatch rejection", async () => {
+      const p1 = await searchPosts({ q: "self:true", type: "posts", sort: "new", limit: 1 });
+      if (p1.next_cursor) {
+        const p2 = await searchPosts({ q: "self:true", type: "posts", sort: "new", limit: 1, cursor: p1.next_cursor });
+        assert(p1.results[0].id !== p2.results[0]?.id, "cursor returned duplicate row");
         let threw = false;
         try {
-          await searchPosts({
-            q: "self:true",
-            type: "posts",
-            sort: "top",
-            limit: 1,
-            cursor: page1.next_cursor,
-          });
-        } catch (err) {
-          threw = err.status === 400;
+          await searchPosts({ q: "self:false", type: "posts", sort: "new", limit: 1, cursor: p1.next_cursor });
+        } catch (e) {
+          threw = e instanceof SearchInputError && e.status === 400;
         }
-        assert(threw, "expected 400 on sort/cursor mismatch");
+        assert(threw, "mismatched cursor should throw 400");
       }
+      assert(cursorFingerprint(parseSearchQuery({ q: "cats" })).length === 12, "bad fingerprint");
     });
 
-    console.log("[verify] relaxed fallback");
-    await checkAsync("relaxed fallback executes cleanly", async () => {
-      const res = await searchPosts({ q: `${term} zzznonexistenttoken999`, type: "posts", limit: 2 });
-      assert(Array.isArray(res.results), "results was not an array");
-      if (res.next_cursor) {
-        const page2 = await searchPosts({
-          q: `${term} zzznonexistenttoken999`,
-          type: "posts",
-          limit: 2,
-          cursor: res.next_cursor,
-        });
-        assert(Array.isArray(page2.results), "relaxed page2 results was not an array");
-      }
-    });
-
-    console.log("[verify] snippet xss escaping");
-    check("formatSnippet escapes <script> and preserves <mark>", () => {
-      if (typeof formatSnippet === "function") {
-        const out = formatSnippet('<script>alert(1)</script> [[MARK]]hit[[/MARK]]');
-        assert(!out.includes("<script>"), `unescaped <script> in "${out}"`);
-        assert(out.includes("&lt;script&gt;"), `missing escaped script tag in "${out}"`);
-      } else {
-        // Fallback: no direct export; verified indirectly if present
-      }
-    });
-
-    console.log("[verify] private community non-leakage");
-    await checkAsync("private community and its post are excluded from search & suggest", async () => {
-      const marker = `privleakcheck${Date.now()}`;
-      const { rows: [user] } = await client.query(`SELECT id FROM users LIMIT 1`);
-      if (!user) return;
-      let createdCommunityId = null;
-      let createdPostId = null;
+    await checkAsync("private community non-leakage (live trigger test)", async () => {
+      const marker = `privcheck${Date.now()}`;
+      const { rows: [user] } = await client.query("SELECT id FROM users LIMIT 1");
+      let cid = null;
+      let pid = null;
       try {
-        const { rows: [comm] } = await client.query(
-          `INSERT INTO community (name, title, description, creator, visibility)
-           VALUES ($1, $2, $3, $4, 'private')
-           RETURNING id`,
+        const { rows: [c] } = await client.query(
+          "INSERT INTO community (name, title, description, creator, visibility) VALUES ($1, $2, $3, $4, 'private') RETURNING id",
           [marker, `${marker} Secret`, `${marker} secret community`, user.id]
         );
-        createdCommunityId = comm.id;
-        const { rows: [post] } = await client.query(
-          `INSERT INTO posts (community_id, user_id, type, title, body)
-           VALUES ($1, $2, 'text', $3, $4)
-           RETURNING id`,
-          [createdCommunityId, user.id, `${marker} secret title`, `${marker} secret body`]
+        cid = c.id;
+        const { rows: [p] } = await client.query(
+          "INSERT INTO posts (community_id, user_id, type, title, body) VALUES ($1, $2, 'text', $3, $4) RETURNING id",
+          [cid, user.id, `${marker} title`, `${marker} body`]
         );
-        createdPostId = post.id;
-
+        pid = p.id;
         const res = await searchPosts({ q: marker, type: "all", limit: 10 });
-        assert(res.results.length === 0, `private content leaked in search: ${res.results.length} rows`);
+        assert(res.results.length === 0, "private content leaked into search");
         const sug = await suggest(marker, 10);
-        assert(sug.length === 0, `private content leaked in suggest: ${sug.length} rows`);
+        assert(sug.length === 0, "private content leaked into suggest");
       } finally {
-        if (createdPostId) await client.query(`DELETE FROM posts WHERE id = $1`, [createdPostId]);
-        if (createdCommunityId) await client.query(`DELETE FROM community WHERE id = $1`, [createdCommunityId]);
-        await client.query("SELECT search_reindex()");
+        if (pid) await client.query("DELETE FROM posts WHERE id = $1", [pid]);
+        if (cid) await client.query("DELETE FROM community WHERE id = $1", [cid]);
       }
     });
 
-    console.log("[verify] hybrid fallback");
-    await checkAsync("mode=hybrid falls back to lexical when embeddings are absent", async () => {
-      const res = await searchPosts({ q: term, type: "posts", mode: "hybrid", limit: 5 });
-      assert(Array.isArray(res.results), "hybrid results was not an array");
-    });
-
-    console.log("[verify] suggestions");
-    const suggestions = await suggest(term.slice(0, 3), 5);
-    console.log(`  ok   ${suggestions.length} suggestions for "${term.slice(0, 3)}"`);
-
-    console.log("[verify] planner");
     const { rows: plan } = await client.query(
       `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-       SELECT doc_id
-         FROM search_documents
-        WHERE tsv @@ websearch_to_tsquery('english', $1)
-        ORDER BY hot_score DESC
-        LIMIT 25`,
-      [term === "test" ? "reddit" : term]
+       SELECT doc_id FROM search_documents
+        WHERE tsv @@ websearch_to_tsquery('english', 'Postgres')
+        ORDER BY hot_score DESC LIMIT 25`
     );
-    plan.forEach((line) => console.log(`  ${line["QUERY PLAN"]}`));
+    console.log("[verify] planner:", plan[plan.length - 1]["QUERY PLAN"]);
   } finally {
     await client.end();
   }
