@@ -2,9 +2,9 @@ const pool = require("./pool")
 
 async function getById(post_id) {
     const { rows } = await pool.query(
-        `SELECT u.username, u.avatar_url AS user_pfp,
+        `SELECT p.id,u.username, u.avatar_url AS user_pfp,
                 p.title, p.body, p.url AS media, p.created_at,
-                p.score AS votes, p.comment_count AS comments_number
+                p.score AS votes, p.comment_count AS comments_number,community_id
          FROM posts p
          JOIN users u ON u.id = p.user_id
          WHERE p.id = $1`,
@@ -43,6 +43,50 @@ async function deletePost(post_id) {
     );
 
     return res.rowCount > 0;
-
 }
-module.exports = { getById, create, update, getOwnerId, deletePost }
+
+async function setHotScore(id, hot) {
+  await pool.query("UPDATE posts SET hot_score = $1 WHERE id = $2", [hot, id]);
+}
+
+
+async function getHotScores(communityId, limit) {
+  const { rows } = await pool.query(
+    `SELECT id, hot_score FROM posts
+     WHERE community_id = $1 AND is_pinned = false
+     ORDER BY hot_score DESC LIMIT $2`,
+    [communityId, limit]
+  );
+  return rows;
+}
+
+async function getIdsByCommunity(communityId) {
+  const { rows } = await pool.query(
+    "SELECT id FROM posts WHERE community_id = $1",
+    [communityId]
+  );
+  return rows.map(r => r.id);
+}
+
+async function getBoardRows(column, communityId, limit) {
+  const col = column === "hot_score" ? "p.hot_score" : "p.score"; 
+  const params = [limit];
+  let where = "p.is_pinned = false";
+
+  if (communityId) {
+    params.push(communityId);
+    where += " AND p.community_id = $2";
+  } else {
+    where += " AND c.visibility = 'public'";   
+  }
+
+  const { rows } = await pool.query(
+    `SELECT p.id, ${col} AS score
+     FROM posts p JOIN community  c ON c.id = p.community_id
+     WHERE ${where}
+     ORDER BY ${col} DESC LIMIT $1`,
+    params
+  );
+  return rows;
+}
+module.exports = { getById, create, update, getOwnerId, deletePost, setHotScore, getHotScores, getIdsByCommunity, getBoardRows }

@@ -1,5 +1,5 @@
 // search_endpoints.js
-// Mounted by app.js at /api. Contract: server/Endpoints/endpoindts.md.
+// Mounted by app.js at / (matches origin/main route style: /search, /search/suggest).
 // Response/error shapes follow the resource endpoints: { error: "..." } on failure.
 
 const express = require("express");

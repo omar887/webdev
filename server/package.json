@@ -4,7 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "dev": "node --watch app.js",
+    "dev": "node --watch-path=app.js --watch-path=Endpoints --watch-path=Kafka --watch-path=Database_scripts --watch-path=Socket --watch-path=Authentication --watch-path=Cashe --watch-path=Queue --watch-path=AI app.js",
     "start": "node app.js",
     "db:migrate": "node scripts/migrate.js",
     "db:reindex": "node scripts/reindex.js",
@@ -16,14 +16,18 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@google/genai": "^3.9.0",
+    "amqplib": "^2.4.3",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
+    "kafkajs": "^2.2.4",
     "pg": "^8.23.1",
     "pool": "^0.4.1",
+    "redis": "^6.4.0",
     "socket.io": "^4.8.4"
   }
 }

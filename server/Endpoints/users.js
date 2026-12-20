@@ -1,7 +1,7 @@
 const express = require("express")
 const verifytoken = require("../Authentication/authenticate")
 const { publicu } = require("../Authentication/user")
-const users = require("../Database_scripts/users")
+const users = require("../Database_scripts/user")
 
 const router = express.Router()
 

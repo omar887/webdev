@@ -1,0 +1,20 @@
+const kafka = require("./client")
+const topics = require("./topics")
+
+async function main() {
+    const admin = kafka.admin()
+    await admin.connect()
+
+    const created = await admin.createTopics({
+        topics: Object.values(topics).map((topic) => ({ topic })),
+    })
+
+    console.log(created ? "Topics created" : "Topics already exist")
+    console.log(await admin.listTopics())
+    await admin.disconnect()
+}
+
+main().catch((err) => {
+    console.error(err)
+    process.exit(1)
+})
