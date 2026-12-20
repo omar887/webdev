@@ -10,6 +10,7 @@ const votesRouter = require("./Endpoints/votes_endpoints");
 const chatRouter = require("./Endpoints/chat_endpoints");
 const commentRouter = require("./Endpoints/comment_endpoints");
 
+
 const app = express();
 
 app.use(
@@ -28,6 +29,7 @@ app.use("/api", commentRouter);
 
 const server = http.createServer(app);
 initSocket(server);
+
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
