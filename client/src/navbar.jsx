@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import  logo  from "./assets/better.png"
 import api from "./api/axios";
+import LogIn from "./LogIn";
 
 export function useMe() {
   return useQuery({
@@ -14,6 +15,7 @@ export function useMe() {
 
 export default function Navbar() {
   const [q, setQ] = useState("");
+  const [showLogin, setShowLogin] = useState(false);
   const navigate = useNavigate();
   const { data: me } = useMe();
 
@@ -34,8 +36,9 @@ export default function Navbar() {
       <div className="nav-right">
         <Link to="/chat">Chat</Link>
         {me ? <img className="nav-pfp" src={me.pfp || "/default-pfp.png"} alt="" />
-            : <Link to="/login">Log in</Link>}
+            : <button onClick={() => setShowLogin(true)}>Log in</button>}
       </div>
+      {showLogin && <LogIn onClose={() => setShowLogin(false)} />}
     </header>
   );
 }

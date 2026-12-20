@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import api from "./api/axios";
 import "./Auth.css";
 
-function LogIn() {
+function LogIn({ onClose }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [touched, setTouched] = useState({});
@@ -39,7 +39,8 @@ function LogIn() {
         setLoading(true);
         try {
             await api.post("/api/auth/login", { email, password });
-            navigate("/");
+            if (onClose) window.location.reload();
+            else navigate("/");
         } catch (err) {
             setError(err.response ? "Invalid email or password." : "Network error.");
         } finally {
@@ -48,7 +49,7 @@ function LogIn() {
     }
 
     return (
-        <div className="auth-overlay">
+        <div className="auth-overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <h1>Log In</h1>
 

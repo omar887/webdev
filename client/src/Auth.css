@@ -25,31 +25,14 @@
     font-size: 22px;
 }
 
-.auth-form input,
-.auth-form button {
+.auth-form input {
     padding: 8px 12px;
     font: inherit;
-    border: 1px solid #2a3236;
-    border-radius: 999px;
-}
-
-.auth-form input {
     color: #eef1f3;
     background: #1c2226;
+    border: 1px solid #2a3236;
+    border-radius: 999px;
     outline: none;
-}
-
-.auth-form button {
-    color: #ffffff;
-    background: #d93a00;
-    border-color: #d93a00;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.auth-form button:disabled {
-    opacity: 0.6;
-    cursor: default;
 }
 
 .auth-switch {

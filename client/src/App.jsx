@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import "./general.css";
 import "./App.css";
 import "./CommentStuff.css";
 import PostComments from "./CommentMain";
