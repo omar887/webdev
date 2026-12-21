@@ -215,7 +215,7 @@ BEGIN
     ) VALUES (
         'comment', NEW.id::text, NEW.post_id::text, v_community_id, v_community_name,
         NEW.user_id, v_author_name, NULL, NEW.body, NULL,
-        search_tsv('', v_community_name, NEW.body),
+        search_tsv('', '', NEW.body),
         NEW.score, 0, search_reddit_hot(NEW.score, NEW.created_at), NEW.created_at,
         coalesce(v_is_nsfw, false)
     )
@@ -307,7 +307,7 @@ BEGIN
         )
         SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, NEW.name::text, cm.user_id,
                coalesce(u.username::text, '[deleted]'), NULL, cm.body, NULL,
-               search_tsv('', NEW.name::text, cm.body),
+               search_tsv('', '', cm.body),
                cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
                coalesce(NEW.is_nsfw, false)
           FROM comments cm
@@ -419,7 +419,7 @@ BEGIN
     )
     SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, c.name::text, cm.user_id,
            coalesce(u.username::text, '[deleted]'), NULL, cm.body, NULL,
-           search_tsv('', c.name::text, cm.body),
+           search_tsv('', '', cm.body),
            cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
            coalesce(c.is_nsfw, false)
       FROM comments cm
