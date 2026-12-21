@@ -4,6 +4,7 @@ const scripts = require("../Database_scripts/community_scripts");
 const verifytoken = require("../Authentication/authenticate");
 const leaderboard = require("../Cashe/leaderboards.js");
 const votes = require("../Database_scripts/votes_scripts");
+const isimageurl = require("./imageurl");
 const router = express.Router();
 // Get all communities
 router.get("/communities", verifytoken.optional, async (req, res) => {
@@ -89,7 +90,7 @@ router.get("/communities/:id/members", verifytoken, async (req, res) => {
 router.post("/communities", verifytoken, async (req, res) => {
     try {
         const { name, title, description, visibility = "public",
-                is_nsfw = false, image = null } = req.body;
+                is_nsfw = false, image = null, banner_url = null } = req.body;
 
         if (typeof name !== "string" || !name.trim() ||
             typeof title !== "string" || !title.trim()) {
@@ -99,11 +100,12 @@ router.post("/communities", verifytoken, async (req, res) => {
         if (!["public", "restricted", "private"].includes(visibility) ||
             typeof is_nsfw !== "boolean" ||
             (description != null && typeof description !== "string") ||
-            (image !== null && typeof image !== "string")) {
+            (image !== null && (typeof image !== "string" || (image && !isimageurl(image)))) ||
+            (banner_url !== null && (typeof banner_url !== "string" || (banner_url && !isimageurl(banner_url))))) {
             return res.status(400).json({ error: "Invalid community data" });
         }
         const community = await scripts.createCommunity(
-            name, title, description, req.user.id, visibility, is_nsfw, image
+            name, title, description, req.user.id, visibility, is_nsfw, image, banner_url
         );
         res.status(201).json({ community });
 
@@ -153,20 +155,21 @@ router.patch("/communities/:id", verifytoken, async (req, res) => {
             return res.status(403).json({ error: "Only the creator can update this community" });
         }
 
-        const { title, description, visibility, is_nsfw, image } = req.body || {};
+        const { title, description, visibility, is_nsfw, image, banner_url } = req.body || {};
 
-        if (title === undefined && description === undefined &&visibility === undefined && is_nsfw === undefined &&image === undefined) {
+        if (title === undefined && description === undefined && visibility === undefined && is_nsfw === undefined && image === undefined && banner_url === undefined) {
             return res.status(400).json({ error: "No fields to update" });
         }
         if ((title !== undefined && (typeof title !== "string" || !title.trim())) ||
             (description != null && typeof description !== "string") ||
             (visibility !== undefined && !["public", "restricted", "private"].includes(visibility)) ||
             (is_nsfw !== undefined && typeof is_nsfw !== "boolean") ||
-            (image != null && typeof image !== "string")) {
+            (image != null && (typeof image !== "string" || (image && !isimageurl(image)))) ||
+            (banner_url != null && (typeof banner_url !== "string" || (banner_url && !isimageurl(banner_url))))) {
             return res.status(400).json({ error: "Invalid community data" });
         }
         const updatedCommunity = await scripts.updateCommunity(
-            id, userId, title, description, visibility, is_nsfw, image
+            id, userId, title, description, visibility, is_nsfw, image, banner_url
         );
         if (!updatedCommunity) {
             return res.status(404).json({ error: "Community not found" });

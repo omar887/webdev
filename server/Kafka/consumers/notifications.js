@@ -87,10 +87,14 @@ async function startNotificationsConsumer() {
     await consumer.subscribe({ topics: [COMMENT_CREATED, MESSAGE_SENT], fromBeginning: false })
     await consumer.run({
         eachMessage: async ({ topic, message }) => {
-            const event = parse(message)
-            if (!event) return
-            if (topic === COMMENT_CREATED) await handleCommentCreated(event)
-            else if (topic === MESSAGE_SENT) await handleMessageSent(event)
+            try {
+                const event = parse(message)
+                if (!event) return
+                if (topic === COMMENT_CREATED) await handleCommentCreated(event)
+                else if (topic === MESSAGE_SENT) await handleMessageSent(event)
+            } catch (err) {
+                console.error("Notification skipped:", err.message)
+            }
         },
     })
 

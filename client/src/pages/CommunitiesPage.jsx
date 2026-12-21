@@ -18,13 +18,13 @@ export default function CommunitiesPage() {
   const viewKey = name ? `${name}:${sort}` : "__all__";
   const loading = loadedKey !== viewKey;
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", title: "", description: "" });
+  const [form, setForm] = useState({ name: "", title: "", description: "", image: "", banner_url: "" });
   const [showCreate, setShowCreate] = useState(false);
   const [community, setCommunity] = useState(null);
   const [joined, setJoined] = useState(false);
   const [me, setMe] = useState(null);
   const [editingCommunity, setEditingCommunity] = useState(false);
-  const [communityForm, setCommunityForm] = useState({ title: "", description: "", image: "" });
+  const [communityForm, setCommunityForm] = useState({ title: "", description: "", image: "", banner_url: "" });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -67,6 +67,7 @@ export default function CommunitiesPage() {
       title: community.title,
       description: community.description || "",
       image: community.image || "",
+      banner_url: community.banner_url || "",
     });
     setEditingCommunity(true);
   }
@@ -83,6 +84,42 @@ export default function CommunitiesPage() {
     }
   }
 
+  async function pickCommunityBanner(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const banner_url = await readImage(file, 1200);
+      setCommunityForm((f) => ({ ...f, banner_url }));
+    } catch (err) {
+      setError(err.message || "Could not read image.");
+    }
+  }
+
+  async function pickNewCommunityImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const image = await readImage(file, 256);
+      setForm((f) => ({ ...f, image }));
+    } catch (err) {
+      setError(err.message || "Could not read image.");
+    }
+  }
+
+  async function pickNewCommunityBanner(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const banner_url = await readImage(file, 1200);
+      setForm((f) => ({ ...f, banner_url }));
+    } catch (err) {
+      setError(err.message || "Could not read image.");
+    }
+  }
+
   async function saveCommunity(e) {
     e.preventDefault();
     try {
@@ -90,6 +127,7 @@ export default function CommunitiesPage() {
         title: communityForm.title,
         description: communityForm.description,
         image: communityForm.image || null,
+        banner_url: communityForm.banner_url || null,
       });
       setCommunity(res.data.community);
       setEditingCommunity(false);
@@ -197,9 +235,16 @@ export default function CommunitiesPage() {
     e.preventDefault();
     setError("");
     try {
-      const res = await api.post("/communities", { ...form, visibility: "public" });
+      const res = await api.post("/communities", {
+        name: form.name,
+        title: form.title,
+        description: form.description,
+        image: form.image || null,
+        banner_url: form.banner_url || null,
+        visibility: "public",
+      });
       setCommunities((prev) => [res.data.community, ...prev]);
-      setForm({ name: "", title: "", description: "" });
+      setForm({ name: "", title: "", description: "", image: "", banner_url: "" });
       setShowCreate(false);
     } catch (err) {
       setError(err.response?.status === 401 ? "Log in to create a community." : "Could not create community.");
@@ -211,6 +256,9 @@ export default function CommunitiesPage() {
   if (name) {
     return (
       <div className="feed">
+        {community?.banner_url && (
+          <img className="profile-banner" src={community.banner_url} alt="" />
+        )}
         <div className="comm-header">
           <div className="comm-identity">
             <Avatar src={community?.image} name={name} size={64} />
@@ -251,8 +299,14 @@ export default function CommunitiesPage() {
               onChange={(e) => setCommunityForm((f) => ({ ...f, description: e.target.value }))}
             />
             <label className="comm-icon-picker">
+              Icon
               <Avatar src={communityForm.image} name={community.name} size={48} />
               <input type="file" accept="image/*" onChange={pickCommunityImage} />
+            </label>
+            <label className="comm-icon-picker">
+              Banner
+              {communityForm.banner_url && <img className="profile-banner" src={communityForm.banner_url} alt="" />}
+              <input type="file" accept="image/*" onChange={pickCommunityBanner} />
             </label>
             <div className="post-owner-actions">
               <button type="submit" className="nav-login-btn">Save</button>
@@ -307,6 +361,16 @@ export default function CommunitiesPage() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
+          <label className="comm-icon-picker">
+            Icon
+            {form.image && <Avatar src={form.image} name={form.name || "c"} size={48} />}
+            <input type="file" accept="image/*" onChange={pickNewCommunityImage} />
+          </label>
+          <label className="comm-icon-picker">
+            Banner
+            {form.banner_url && <img className="profile-banner" src={form.banner_url} alt="" />}
+            <input type="file" accept="image/*" onChange={pickNewCommunityBanner} />
+          </label>
           <button type="submit" className="feed-more">Create community</button>
         </form>
       )}

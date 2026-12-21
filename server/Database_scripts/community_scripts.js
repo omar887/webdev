@@ -1,7 +1,8 @@
 const pool = require("./pool");
 async function getAllCommunities(userId = null) {
     const result = await pool.query(
-        `SELECT * FROM community
+        `SELECT id, name, title, description, creator, visibility, is_nsfw, member_count, created_at, image
+         FROM community
          WHERE visibility <> 'private' OR creator = $1
          OR id IN (SELECT community_id FROM community_members WHERE user_id = $1)`,
         [userId]
@@ -61,7 +62,7 @@ async function getCommunityMembers(id, userId = null) {
     return result.rows;
 }
 
-async function createCommunity(name, title, description, creator, visibility = "public", is_nsfw = false, image = null) {
+async function createCommunity(name, title, description, creator, visibility = "public", is_nsfw = false, image = null, banner_url = null) {
     const client = await pool.connect();
 
     try {
@@ -69,9 +70,9 @@ async function createCommunity(name, title, description, creator, visibility = "
 
         const result = await client.query(
             `INSERT INTO community
-             (name, title, description, creator, visibility, is_nsfw, image)
-             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-            [name, title, description, creator, visibility, is_nsfw, image]
+             (name, title, description, creator, visibility, is_nsfw, image, banner_url)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+            [name, title, description, creator, visibility, is_nsfw, image, banner_url]
         );
 
         const id = result.rows[0].id;
@@ -108,17 +109,18 @@ async function joinCommunity(id, userId) {
     return result.rowCount;
 };
 
-async function updateCommunity(id, userId, title, description, visibility, is_nsfw, image) {
+async function updateCommunity(id, userId, title, description, visibility, is_nsfw, image, banner_url) {
     const result = await pool.query(
         `UPDATE community
          SET title = COALESCE($3, title),
              description = CASE WHEN $8 THEN $4 ELSE description END,
              visibility = COALESCE($5, visibility),
              is_nsfw = COALESCE($6, is_nsfw),
-             image = CASE WHEN $9 THEN $7 ELSE image END
+             image = CASE WHEN $9 THEN $7 ELSE image END,
+             banner_url = CASE WHEN $11 THEN $10 ELSE banner_url END
          WHERE id = $1 AND creator = $2 RETURNING *`,
         [id, userId, title, description, visibility, is_nsfw, image,
-         description !== undefined, image !== undefined]
+         description !== undefined, image !== undefined, banner_url, banner_url !== undefined]
     );
     return result.rows[0];
 }
