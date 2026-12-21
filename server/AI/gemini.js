@@ -7,9 +7,10 @@ async function generateText(instruction, input) {
 
     try {
         const gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+        const plainText = " Reply in plain text only. Skip Markdown, headings, bullet points and introductory labels."
         const response = await gemini.models.generateContent({
             model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-            config: { systemInstruction: instruction, httpOptions: { timeout: 45000 } },
+            config: { systemInstruction: instruction + plainText, httpOptions: { timeout: 45000 } },
             contents: JSON.stringify(input)
         })
         const text = response.text?.trim()

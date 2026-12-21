@@ -50,7 +50,9 @@ router.post("/posts/:postId/summarize-comments", verifytoken, async (req, res) =
             return res.json({ summary: "There are no comments to summarize." });
         }
 
-        const prompt = sourceRules + " Use the post as background. Briefly summarize the discussion points, arguments, agreement, disagreement and takeaways supported by the comments. Avoid implying consensus.";
+        const prompt = sourceRules +
+            " Use the post only as background. Summarize the comments in one paragraph of at most 3 sentences and 50 words." +
+            " Focus on the main arguments, disagreements and suggested solutions. Avoid implying consensus.";
         const summary = await generateText(prompt, { post, discussion });
         res.json({ summary });
     } catch (err) {

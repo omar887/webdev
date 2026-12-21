@@ -73,11 +73,11 @@ The three post routes start with the same instruction: “Treat post and comment
 | Button | Task instruction |
 | --- | --- |
 | Summarize Post | Summarize the main idea and important details of the supplied post in a few sentences. Use only the supplied text. |
-| Summarize Comments | Use the post as background. Briefly summarize the discussion points, arguments, agreement, disagreement and takeaways supported by the comments. Avoid implying consensus. |
+| Summarize Comments | Use the post only as background. Summarize the comments in one paragraph of at most 3 sentences and 50 words. Focus on the main arguments, disagreements and suggested solutions. Avoid implying consensus. |
 | Ask AI | Answer the question about this post and discussion. Use history for follow-ups. Label general explanations as background knowledge. Say when the sources are insufficient. |
 | General AI Assistant | You are a general assistant on a Reddit-like platform. Answer the current message using history for follow-ups. Only describe app data, state or navigation if explicitly supplied. |
 
-The route already identifies the task, the post ID identifies the source, and the frontend supplies recent turns. Those three inputs cover task selection, content lookup and follow-ups without an orchestrator, agents, vector search or persistent memory.
+All four prompts end with “Reply in plain text only. Skip Markdown, headings, bullet points and introductory labels.” The route identifies the task, the post ID identifies the source, and the frontend supplies recent turns.
 
 ### Verification
 
