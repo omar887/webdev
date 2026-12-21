@@ -18,6 +18,12 @@ async function injecttoken(res,user) {
     const refresh = createrefreshtoken(user.id,user.isadmin)
     await savedbrefresh(user.id,hash(refresh))
     setAccessCookie(res, user)
+    res.clearCookie("refreshtoken", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/"
+    })
     res.cookie("refreshtoken", refresh, {
         httpOnly: true,
         secure: true,
