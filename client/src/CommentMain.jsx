@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CommentList from './CommentList';
+import Post from './Posts';
+import PostAI from './PostAI';
 import api from './api/axios'
 
 function buildCommentTree(flat) {
@@ -16,7 +18,17 @@ function buildCommentTree(flat) {
 
 function PostComments(){
   const { postId } = useParams();
-  const [comments, setComments] = useState([]);
+  // A new post starts with fresh comments, drafts and AI history.
+  return <PostDetails key={postId} postId={postId} />;
+}
+
+function PostDetails({ postId }) {
+  const [post, setPost] = useState(null);
+  const [postError, setPostError] = useState("");
+  const [comments, setComments] = useState(null);
+  const [commentError, setCommentError] = useState("");
+  const [draft, setDraft] = useState("");
+  const [posting, setPosting] = useState(false);
   const [similar, setSimilar] = useState([]);
 
   function updateComment(list, id, data) {
@@ -36,17 +48,83 @@ function PostComments(){
   }
 
   useEffect(() => {
-    api.get(`/posts/${postId}/comments`)
-      .then((res) => setComments(res.data))
-      .catch((err) => console.error(err));
-    api.get(`/posts/${postId}/similar`)
-      .then((res) => setSimilar(Array.isArray(res.data) ? res.data : []))
-      .catch(() => setSimilar([]));
+    let cancelled = false;
+    async function loadPost() {
+      try {
+        const { data } = await api.get(`/posts/${postId}`, { timeout: 10000 });
+        if (cancelled) return;
+        const [vote, community] = await Promise.all([
+          api.get(`/posts/${postId}/vote`, { timeout: 4000 }).catch(() => null),
+          data.community_id && !data.community_name
+            ? api.get(`/communities/${data.community_id}`, { timeout: 4000 }).catch(() => null)
+            : null,
+        ]);
+        if (cancelled) return;
+        setPost({
+          ...data,
+          community_name: data.community_name || community?.data.community?.name,
+          votes: vote?.data.score ?? data.votes,
+          user_vote: vote?.data.userVote ?? data.user_vote,
+        });
+        api.get(`/posts/${postId}/similar`)
+          .then(res => setSimilar(Array.isArray(res.data) ? res.data : []))
+          .catch(() => setSimilar([]));
+        api.get(`/posts/${postId}/comments`)
+          .then(res => setComments(res.data))
+          .catch(() => setCommentError("Could not load comments."));
+      } catch (err) {
+        if (cancelled) return;
+        const status = err.response?.status;
+        if (status === 401) setPostError("Log in to view this post.");
+        else if (status === 404) setPostError("Post not found.");
+        else setPostError("Could not load this post.");
+      }
+    }
+    loadPost();
+    return () => { cancelled = true; };
   }, [postId]);
 
+  async function submitComment(event) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || posting) return;
+    setPosting(true);
+    setCommentError("");
+    try {
+      const created = await api.post(`/posts/${postId}/comments`, { body });
+      setDraft("");
+      const refreshed = await api.get(`/posts/${postId}/comments`).catch(() => null);
+      setComments(previous => refreshed ? refreshed.data : [...previous, created.data]);
+    } catch {
+      setCommentError("Could not post your comment. Please try again.");
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  if (postError) return <p role="alert" className="feed-msg">{postError}</p>;
+  if (!post) return <p className="feed-msg">Loading post...</p>;
+
   return (
-    <div className="feed">
-      <CommentList comments={buildCommentTree(comments)} onVote={onVote} />
+    <div className="feed post-details">
+      <Post {...post} comments_number={comments?.length ?? post.comments_number} />
+      <PostAI postId={postId} />
+      <form className="comment-form" onSubmit={submitComment}>
+        <textarea
+          aria-label="Write a comment"
+          placeholder="Write a comment here..."
+          rows={2}
+          value={draft}
+          onChange={event => setDraft(event.target.value)}
+          disabled={posting || !comments}
+        />
+        <button disabled={posting || !comments || !draft.trim()}>
+          {posting ? "Posting..." : "Comment"}
+        </button>
+      </form>
+      {commentError && <p role="alert">{commentError}</p>}
+      {!comments && !commentError && <p className="feed-msg">Loading comments...</p>}
+      {comments && <CommentList comments={buildCommentTree(comments)} onVote={onVote} />}
       {similar.length > 0 && (
         <section className="comm-list" aria-label="Similar posts">
           <h3>Similar posts</h3>

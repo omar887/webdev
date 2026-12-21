@@ -40,13 +40,11 @@ function Post(props) {
         <span className="date">{created_at ? new Date(created_at).toLocaleDateString() : ""}</span>
       </header>
 
-      <div className="post-body">
-        <Link to={`/posts/${post_id}/comments`} className="title-link">
-          <h3 className="title">{title}</h3>
-        </Link>
+      <Link to={`/posts/${post_id}/comments`} className="post-body title-link">
+        <h3 className="title">{title}</h3>
         {body && <p className="text">{body}</p>}
         {media && <img className="media" src={media} alt={title} />}
-      </div>
+      </Link>
 
       <footer className="post-footer">
         <Votes
