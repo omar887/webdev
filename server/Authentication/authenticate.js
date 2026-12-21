@@ -24,7 +24,10 @@ function optionaltoken(req, res, next) {
     try {
         const results = jwt.verify(accesstoken, process.env.ACCESS_SECRET)
         req.user = { id: results.id, isadmin: results.isadmin }
-    } catch {
+    } catch (err) {
+        if (err.name == "TokenExpiredError") {
+            return res.status(401).json({ error: "expired" })
+        }
         req.user = null
     }
     next()

@@ -30,6 +30,9 @@ async function notokay(failure) {
             if (errrefresh.response?.data?.error === "used") {
                 return api(failure.config)
             }
+            if (failure.config.method === "get" && url !== "/auth/me") {
+                return api(failure.config)
+            }
             return Promise.reject(errrefresh)
         }
     }
