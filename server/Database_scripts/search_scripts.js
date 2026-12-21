@@ -40,23 +40,26 @@ const docCursorKey = (row) => `${row.doc_type}:${row.doc_id}`;
 const rankerName = () =>
   String(process.env.SEARCH_RANKER || "native").toLowerCase() === "bm25" ? "bm25" : "native";
 
-// escape html, keep <mark>
-function formatSnippet(value) {
-  return String(value ?? "")
+// escape html, keep <mark> (fallback highlight for partial matches)
+function formatSnippet(value, query = "") {
+  const safe = String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/&lt;mark&gt;/g, "<mark>")
     .replace(/&lt;\/mark&gt;/g, "</mark>");
+  const term = String(query ?? "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (safe.includes("<mark>") || term.length < 3 || /\s/.test(term)) return safe;
+  return safe.replace(new RegExp(term, "gi"), "<mark>$&</mark>");
 }
 
 // db row -> api result
-function mapRow(row) {
+function mapRow(row, query = "") {
   const mapped = {
     id: row.doc_id,
     type: row.doc_type,
     title: row.title,
-    snippet: formatSnippet(row.snippet),
+    snippet: formatSnippet(row.snippet, query),
     community: row.community_name
       ? { id: row.community_id === null ? null : Number(row.community_id), name: row.community_name }
       : null,
@@ -159,7 +162,7 @@ async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride =
 
   return {
     rows: page,
-    results: page.map(mapRow),
+    results: page.map((r) => mapRow(r, parsed.text)),
     next_cursor: nextCursor,
     took_ms: Number(tookMs.toFixed(1)),
     relaxed,
@@ -282,7 +285,7 @@ async function searchPosts(input) {
   return formatResponse(
     parsed,
     {
-      results: page.map(mapRow),
+      results: page.map((r) => mapRow(r, parsed.text)),
       next_cursor: nextCursor,
       took_ms: Number(tookMs.toFixed(1)),
       relaxed: false,
