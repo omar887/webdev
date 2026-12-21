@@ -56,12 +56,12 @@ function buildSearchSql({ ranker, relaxed, hasText, sort }) {
     : "TRUE";
 
   const retrievalOrder =
-    sort === "hot" ? "d.hot_score DESC, d.doc_id DESC"
-    : sort === "top" ? "d.score DESC, d.doc_id DESC"
-    : sort === "new" ? "d.created_at DESC, d.doc_id DESC"
-    : sort === "comments" ? "d.comment_count DESC, d.doc_id DESC"
-    : hasText ? "text_rank DESC, d.doc_id DESC"
-    : "d.hot_score DESC, d.doc_id DESC";
+    sort === "hot" ? "d.hot_score DESC, d.doc_type DESC, d.doc_id DESC"
+    : sort === "top" ? "d.score DESC, d.doc_type DESC, d.doc_id DESC"
+    : sort === "new" ? "d.created_at DESC, d.doc_type DESC, d.doc_id DESC"
+    : sort === "comments" ? "d.comment_count DESC, d.doc_type DESC, d.doc_id DESC"
+    : hasText ? "text_rank DESC, d.doc_type DESC, d.doc_id DESC"
+    : "d.hot_score DESC, d.doc_type DESC, d.doc_id DESC";
 
   const sortKeyExpr =
     sort === "hot" ? "f.hot_score"
@@ -118,8 +118,8 @@ SELECT s.doc_type, s.doc_id, s.post_id, s.community_id, s.community_name,
        END AS snippet
   FROM scored s
  WHERE ($12::double precision IS NULL
-        OR (s.sort_key, s.doc_id) < ($12::double precision, $13::text))
- ORDER BY s.sort_key DESC, s.doc_id DESC
+        OR (s.sort_key, s.doc_type || ':' || s.doc_id) < ($12::double precision, $13::text))
+ ORDER BY s.sort_key DESC, (s.doc_type || ':' || s.doc_id) DESC
  LIMIT $14::int;
 `;
 }
@@ -166,17 +166,18 @@ SELECT c.doc_type, c.doc_id, c.post_id, c.community_id, c.community_name,
         OR ($10 = true AND c.url IS NULL)
         OR ($10 = false AND c.url IS NOT NULL))
    AND ($11::text IS NULL OR (c.url IS NOT NULL AND c.url ~* $11))
- ORDER BY c.dist ASC, c.doc_id DESC
+ ORDER BY c.dist ASC, (c.doc_type || ':' || c.doc_id) DESC
  LIMIT $12::int;
 `;
 
 const SUGGEST_COMMUNITIES_SQL = `
-SELECT c.name::text AS label, 'community' AS kind, c.member_count AS weight,
-       similarity(c.name::text, $1) AS sim
-  FROM community c
- WHERE c.visibility = 'public'
-   AND (starts_with(lower(c.name::text), lower($1)) OR c.name::text % $1)
- ORDER BY starts_with(lower(c.name::text), lower($1)) DESC, sim DESC, c.member_count DESC
+SELECT d.title AS label, 'community' AS kind, d.score AS weight,
+       similarity(d.title, $1) AS sim
+  FROM search_documents d
+ WHERE d.doc_type = 'community'
+   AND d.title IS NOT NULL
+   AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)
+ ORDER BY starts_with(lower(d.title), lower($1)) DESC, sim DESC, d.score DESC
  LIMIT $2::int;
 `;
 

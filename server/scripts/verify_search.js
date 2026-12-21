@@ -153,6 +153,17 @@ async function main() {
       assert(hyb.mode === "lexical" && hyb.fallback === true && hyb.fallback_reason === "users_lexical_only", "expected users_lexical_only fallback");
     });
 
+    await checkAsync("type=comments hybrid skips Gemini (comments_lexical_only)", async () => {
+      const hyb = await searchPosts({ q: "Postgres", type: "comments", mode: "hybrid", limit: 5 });
+      assert(hyb.mode === "lexical" && hyb.fallback === true && hyb.fallback_reason === "comments_lexical_only", "expected comments_lexical_only fallback");
+    });
+
+    await checkAsync("post permalink matches App.jsx /posts/:postId/comments route", async () => {
+      const res = await searchPosts({ q: "Postgres", type: "posts", limit: 3 });
+      assert(res.results.length > 0, "expected post result");
+      assert(res.results[0].permalink.endsWith("/comments"), `unexpected permalink: ${res.results[0].permalink}`);
+    });
+
     await checkAsync("shared 768-dim post_embeddings & community_embeddings SQL path", async () => {
       const { rows: dims } = await client.query(
         `SELECT c.relname AS tbl, format_type(a.atttypid, a.atttypmod) AS col_type
@@ -211,13 +222,22 @@ async function main() {
       }
     });
 
-    const { rows: plan } = await client.query(
-      `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-       SELECT doc_id FROM search_documents
-        WHERE tsv @@ websearch_to_tsquery('english', 'Postgres')
-        ORDER BY hot_score DESC LIMIT 25`
-    );
-    console.log("[verify] planner:", plan[plan.length - 1]["QUERY PLAN"]);
+    const useBm25 = String(process.env.SEARCH_RANKER || "native").toLowerCase() === "bm25";
+    const { rows: plan } = useBm25
+      ? await client.query(
+          `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+           SELECT doc_id, -(tsv <@> to_bm25query(to_tsvector('english', 'Postgres'), 'search_documents_bm25')) AS bm25
+             FROM search_documents
+            WHERE tsv @@ websearch_to_tsquery('english', 'Postgres')
+            ORDER BY bm25 DESC LIMIT 25`
+        )
+      : await client.query(
+          `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+           SELECT doc_id FROM search_documents
+            WHERE tsv @@ websearch_to_tsquery('english', 'Postgres')
+            ORDER BY hot_score DESC LIMIT 25`
+        );
+    console.log(`[verify] planner (${useBm25 ? "bm25" : "native"}):`, plan[plan.length - 1]["QUERY PLAN"]);
   } finally {
     await client.end();
   }

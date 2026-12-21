@@ -37,7 +37,7 @@ export default function SearchBar({ value, onChange, onSubmit }) {
           type="search"
           name="q"
           value={value}
-          placeholder="Search posts, comments and communities"
+          placeholder="Search posts, communities, users and comments"
           autoComplete="off"
           aria-label="Search"
           onChange={(event) => {
@@ -55,7 +55,9 @@ export default function SearchBar({ value, onChange, onSubmit }) {
           {suggestions.map((item) => (
             <li key={`${item.kind}:${item.label}`}>
               <button type="button" onMouseDown={() => submit(item.label)}>
-                <span className="kind">{item.kind === 'community' ? 'r/' : ''}</span>
+                <span className="kind">
+                  {item.kind === 'community' ? 'r/' : item.kind === 'user' ? 'u/' : ''}
+                </span>
                 {item.label}
               </button>
             </li>

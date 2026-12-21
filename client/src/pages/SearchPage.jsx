@@ -142,14 +142,22 @@ export default function SearchPage() {
         </nav>
 
         <div className="control-row">
-          <label>
+          <label title={mode === 'hybrid' ? 'Hybrid mode ranks by combined relevance (RRF)' : undefined}>
             Sort
-            <select value={sort} onChange={(event) => writeParams('sort', event.target.value, 'relevance')}>
-              {SORTS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
+            <select
+              value={mode === 'hybrid' ? 'relevance' : sort}
+              disabled={mode === 'hybrid'}
+              onChange={(event) => writeParams('sort', event.target.value, 'relevance')}
+            >
+              {mode === 'hybrid' ? (
+                <option value="relevance">Relevance (RRF)</option>
+              ) : (
+                SORTS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))
+              )}
             </select>
           </label>
 
@@ -178,6 +186,7 @@ export default function SearchPage() {
           {meta && (
             <p className="search-meta">
               {results.length} shown · {meta.took_ms} ms · ranker {meta.ranker}
+              {meta.fallback ? ` · fallback (${meta.fallback_reason || 'lexical'})` : ''}
               {meta.relaxed ? ' · relaxed match' : ''}
             </p>
           )}
@@ -199,6 +208,7 @@ export default function SearchPage() {
           <li key={`${item.type}:${item.id}`} className={`result result-${item.type}`}>
             <div className="result-meta">
               <span className="pill">{item.type}</span>
+              {item.match_type && <span className="pill">{item.match_type}</span>}
               {item.community && (
                 <Link to={`/r/${item.community.name}`} className="community">
                   r/{item.community.name}
@@ -222,7 +232,6 @@ export default function SearchPage() {
             <div className="result-stats">
               <span>{item.score} {item.type === 'community' ? 'members' : item.type === 'user' ? 'karma' : 'points'}</span>
               {item.type === 'post' && <span>{item.comment_count} comments</span>}
-              {item.flair && <span className="flair">{item.flair}</span>}
             </div>
           </li>
         ))}

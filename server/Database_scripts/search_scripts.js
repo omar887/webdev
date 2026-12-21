@@ -31,7 +31,11 @@ const {
 const RRF_K = 60;
 const SUGGEST_TTL_MS = 30_000;
 const SUGGEST_MAX_ENTRIES = 200;
+const EMBED_TTL_MS = 60_000;
+const EMBED_MAX_ENTRIES = 200;
 const EMBED_TIMEOUT_MS = 5000;
+
+const docCursorKey = (row) => `${row.doc_type}:${row.doc_id}`;
 
 const rankerName = () =>
   String(process.env.SEARCH_RANKER || "native").toLowerCase() === "bm25" ? "bm25" : "native";
@@ -65,16 +69,16 @@ function mapRow(row) {
     created_at: row.created_at,
     rank: Number(row.sort_key),
     permalink:
-      row.doc_type === "post" ? `/posts/${row.doc_id}`
+      row.doc_type === "post" ? `/posts/${row.doc_id}/comments`
       : row.doc_type === "community" ? `/r/${row.community_name}`
       : row.doc_type === "user" ? `/u/${row.author_name || row.title}`
-      : row.post_id ? `/posts/${row.post_id}#comment-${row.doc_id}` : null,
+      : row.post_id ? `/posts/${row.post_id}/comments#comment-${row.doc_id}` : null,
   };
   if (row.match_type) mapped.match_type = row.match_type;
   return mapped;
 }
 
-function formatResponse(parsed, output, { mode = "lexical", fallback = false, fallbackReason } = {}) {
+function formatResponse(parsed, output, { mode = "lexical", sortServed, fallback = false, fallbackReason } = {}) {
   return {
     query: {
       raw: parsed.raw,
@@ -85,7 +89,7 @@ function formatResponse(parsed, output, { mode = "lexical", fallback = false, fa
       timeframe: parsed.timeframe,
       mode: parsed.mode,
     },
-    sort_served: parsed.sort,
+    sort_served: sortServed || parsed.sort,
     ranker: output.ranker || rankerName(),
     mode,
     fallback: Boolean(fallback),
@@ -100,7 +104,7 @@ function formatResponse(parsed, output, { mode = "lexical", fallback = false, fa
 function fuseRrf(lexicalRows, vectorRows) {
   const byKey = new Map();
   const add = (row, idx, side) => {
-    const key = `${row.doc_type}:${row.doc_id}`;
+    const key = docCursorKey(row);
     const entry = byKey.get(key) || { row: { ...row }, score: 0, lexical: false, vector: false };
     entry.score += 1 / (RRF_K + idx + 1);
     entry[side] = true;
@@ -116,7 +120,12 @@ function fuseRrf(lexicalRows, vectorRows) {
       sort_key: e.score,
       match_type: e.lexical && e.vector ? "both" : e.lexical ? "lexical" : "semantic",
     }))
-    .sort((a, b) => (b.sort_key - a.sort_key) || (a.doc_id < b.doc_id ? 1 : a.doc_id > b.doc_id ? -1 : 0));
+    .sort((a, b) => {
+      if (b.sort_key !== a.sort_key) return b.sort_key - a.sort_key;
+      const ka = docCursorKey(a);
+      const kb = docCursorKey(b);
+      return ka < kb ? 1 : ka > kb ? -1 : 0;
+    });
 }
 
 async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride = null, fp } = {}) {
@@ -141,7 +150,7 @@ async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride =
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const nextCursor = rows.length > limit && last
-    ? encodeCursor(Number(last.sort_key), last.doc_id, fp, relaxed)
+    ? encodeCursor(Number(last.sort_key), docCursorKey(last), fp, relaxed)
     : null;
 
   return {
@@ -164,7 +173,13 @@ async function runLexicalWithFallback(parsed, cursor, fp) {
   return output;
 }
 
+const embedCache = new Map();
+
 async function embedQuerySafe(text) {
+  const key = String(text ?? "").trim().toLowerCase();
+  const cached = embedCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.value;
+
   // Lazy-require origin/main's AI/embed.js so lexical mode never initializes GoogleGenAI.
   const { embded } = require("../AI/embed");
   let timer;
@@ -178,7 +193,12 @@ async function embedQuerySafe(text) {
     if (!Array.isArray(vec) || vec.length !== 768) {
       throw new Error("invalid_embedding_dimension");
     }
-    return `[${vec.join(",")}]`;
+    const literal = `[${vec.join(",")}]`;
+    if (embedCache.size >= EMBED_MAX_ENTRIES) {
+      embedCache.delete(embedCache.keys().next().value);
+    }
+    embedCache.set(key, { value: literal, expires: Date.now() + EMBED_TTL_MS });
+    return literal;
   } finally {
     clearTimeout(timer);
   }
@@ -193,10 +213,14 @@ async function searchPosts(input) {
     return formatResponse(parsed, output, { mode: "lexical" });
   }
 
-  // Hybrid mode: users stay lexical + trigram only; fallback cleanly if unconfigured or empty.
-  if (parsed.type === "users") {
+  // Hybrid mode: only posts & communities have embeddings; users & comments stay lexical-only.
+  if (parsed.type === "users" || parsed.type === "comments") {
     const output = await runLexicalWithFallback(parsed, input.cursor, fp);
-    return formatResponse(parsed, output, { mode: "lexical", fallback: true, fallbackReason: "users_lexical_only" });
+    return formatResponse(parsed, output, {
+      mode: "lexical",
+      fallback: true,
+      fallbackReason: `${parsed.type}_lexical_only`,
+    });
   }
   if (!parsed.text) {
     const output = await runLexicalWithFallback(parsed, input.cursor, fp);
@@ -236,12 +260,15 @@ async function searchPosts(input) {
   const { sortKey, docId } = input.cursor ? decodeCursor(input.cursor, fp) : { sortKey: null, docId: null };
   const remaining = sortKey === null
     ? fused
-    : fused.filter((r) => r.sort_key < sortKey || (r.sort_key === sortKey && r.doc_id < docId));
+    : fused.filter((r) => {
+        const key = docCursorKey(r);
+        return r.sort_key < sortKey || (r.sort_key === sortKey && key < docId);
+      });
 
   const page = remaining.slice(0, parsed.limit);
   const last = page[page.length - 1];
   const nextCursor = remaining.length > parsed.limit && last
-    ? encodeCursor(Number(last.sort_key), last.doc_id, fp, false)
+    ? encodeCursor(Number(last.sort_key), docCursorKey(last), fp, false)
     : null;
   const tookMs = Number(process.hrtime.bigint() - started) / 1e6;
 
@@ -254,7 +281,7 @@ async function searchPosts(input) {
       relaxed: false,
       ranker: `${lexicalRes.ranker}+rrf`,
     },
-    { mode: "hybrid" }
+    { mode: "hybrid", sortServed: "relevance" }
   );
 }
 
