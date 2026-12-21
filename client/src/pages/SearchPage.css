@@ -8,9 +8,10 @@
 }
 
 .search-page {
-  max-width: 860px;
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 0 0 64px;
   color: var(--search-text);
   text-align: left;
 }
