@@ -6,6 +6,9 @@ const cors = require("cors")
 const { initSocket } = require("./Socket/socket")
 const { startNotificationsConsumer } = require("./Kafka/consumers/notifications")
 const app = express()
+
+
+
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173", credentials: true }))
 app.use(express.json())
 app.use(cookieParser())
@@ -17,6 +20,18 @@ app.use(require("./Endpoints/votes_endpoints"))
 app.use(require("./Endpoints/comment_endpoints"))
 app.use(require("./Endpoints/Communities_Endpoints"))
 app.use(require("./Endpoints/recommend"))
+
+const apiRouter = express.Router()
+apiRouter.use("/auth", require("./Endpoints/auth"))
+apiRouter.use("/users", require("./Endpoints/users"))
+apiRouter.use("/conversations", require("./Endpoints/chat_endpoints"))
+apiRouter.use(require("./Endpoints/posts_endpoints"))
+apiRouter.use(require("./Endpoints/votes_endpoints"))
+apiRouter.use(require("./Endpoints/comment_endpoints"))
+apiRouter.use(require("./Endpoints/Communities_Endpoints"))
+apiRouter.use(require("./Endpoints/recommend"))
+app.use("/api", apiRouter)
+
 process.on("unhandledRejection", (err) => {
     console.error(err)
 })

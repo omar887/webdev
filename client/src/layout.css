@@ -69,3 +69,11 @@
     align-items: center;
 }
 @media (max-width: 768px) { .sidebar { display: none; } }
+
+.feed { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 12px; }
+.feed-tabs { display: flex; gap: 8px; justify-content: center;  }
+.feed-tabs button, .feed-more { padding: 6px 14px; border: none; border-radius: 999px;
+  background: #2a3236; color: #eef1f3; cursor: pointer; }
+.feed-tabs button.active { background: #d93a00; color: #fff; }
+.feed-more:disabled { opacity: .5; cursor: not-allowed; }
+.feed-msg { color: #8ba2ad; }

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router";
 import "./general.css";
 import "./App.css";
 import "./CommentStuff.css";
@@ -9,6 +9,7 @@ import SignUp from "./SignUp";
 import Layout from "./layout";
 import Home from "./home";
 import Search from "./search";
+import Popular from "./popular";
 
 function App() {
   return (
@@ -18,7 +19,7 @@ function App() {
       <Route path="/search" element={<Search />} />
       <Route path="/posts/:postId/comments" element={<PostComments />} />
       <Route path="/chat" element={<Chat />} />
-      <Route path="/popular" element={<Home />} />
+      <Route path="/popular" element={<Popular />} />
     </Route>
 
     <Route path="/login" element={<LogIn />} />

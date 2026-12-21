@@ -2,6 +2,8 @@ const express = require("express");
 const scripts = require("../Cashe/postService.js");
 const verifytoken = require("../Authentication/authenticate.js")
 const { publish } = require("../Queue/wrapper")
+const leaderboard = require("../Cashe/leaderboards.js");
+const votes = require("../Database_scripts/votes_scripts");
 const router = express.Router();
 router.use(express.json());
 
@@ -103,5 +105,36 @@ router.delete("/posts/:postid" , verifytoken, async (req , res) => {
         res.status(500).json({ error: "Internal server error" });
     }
 }); // delete a post yes
+
+router.get("/posts", verifytoken , async (req, res) => {
+  try {
+
+    const inpLimit = parseInt(req.query.limit);
+    const inpOffset = parseInt(req.query.offset);
+
+    const sort = req.query.sort === "top" ? "top" : "hot";
+    const offset = Math.max(Number.isNaN(inpOffset) ? 0 : inpOffset, 0);
+    const limit = Math.max(Number.isNaN(inpLimit) ? 25 : rawLimit, 1) ;
+
+    const { ids, hasMore } = await leaderboard.getPostIds(sort, null, offset, limit);
+    const posts = (await Promise.all(ids.map((id) => scripts.getPost(id)))).filter(Boolean);
+
+    let myVotes = {};
+    if (req.user && ids.length > 0) {
+      const status = await votes.getVotesStatus(req.user.id, ids, []);
+      myVotes = status.posts;
+    }
+
+    res.json({
+      posts: posts.map((p) => ({ ...p, user_vote: myVotes[p.id] ?? 0 })),
+      hasMore,
+      nextOffset: offset + ids.length,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 
 module.exports = router

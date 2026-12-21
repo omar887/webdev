@@ -18,4 +18,12 @@ async function notokay(failure){
 
 }
 api.interceptors.response.use(okay,notokay)
+
+
+export function getFeed(sort = "hot", offset = 0, limit = 25) {
+    return api
+        .get("/api/posts", { params: { sort, offset, limit } })
+        .then((res) => res.data)   // { posts, hasMore, nextOffset }
+}
+
 export default api
