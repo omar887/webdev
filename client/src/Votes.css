@@ -17,8 +17,8 @@
 .vote-box.post-vote {
   height: 32px;
   padding: 0 4px;
-  background: #2a3236;
-  color: #eef1f3;
+  background: #232a27;
+  color: #e8e2d4;
 }
 
 .vote-box.post-vote:hover {
@@ -40,7 +40,7 @@
   height: 28px;
   padding: 0 4px;
   background: rgba(255, 255, 255, 0.05);
-  color: #eef1f3;
+  color: #e8e2d4;
 }
 
 .vote-box.comment-vote.upvoted .vote-count {
@@ -169,7 +169,7 @@
   color: #5fe0c0;
 }
 
-.vote-btn svg { width: 16px; height: 16px; color: #eef1f3; }
+.vote-btn svg { width: 16px; height: 16px; color: #e8e2d4; }
 .vote-btn.up:hover svg, .vote-box.comment-vote.upvoted .vote-btn.up svg { color: #5fe0c0; }
 .vote-btn.down:hover svg, .vote-box.comment-vote.downvoted .vote-btn.down svg { color: #b0463c; }
 .vote-box.post-vote.upvoted .vote-btn svg { color: #0e1211; }

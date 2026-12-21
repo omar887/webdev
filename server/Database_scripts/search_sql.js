@@ -108,8 +108,7 @@ SELECT s.doc_type, s.doc_id, s.post_id, s.community_id, s.community_name,
        s.author_id, s.author_name, s.title, s.body, s.url,
        s.score, s.comment_count, s.hot_score, s.created_at, s.is_nsfw, s.sort_key,
        CASE WHEN s.doc_type = 'community'
-            THEN ts_headline('english', coalesce(s.body, s.title, ''), (SELECT tsq FROM q),
-                             'StartSel=<mark>,StopSel=</mark>,MaxWords=30,MinWords=8,ShortWord=3')
+            THEN coalesce(s.body, s.title, '')
             WHEN s.doc_type = 'user'
             THEN coalesce(s.title, s.author_name, '')
             WHEN s.doc_type = 'post'

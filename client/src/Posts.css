@@ -1,8 +1,8 @@
 .post {
   width: 100%;
   background: var(--surface, #171d1b);
-  color: var(--text, #eef1f3);
-  border: 1px solid var(--border, #262e33);
+  color: var(--text, #e8e2d4);
+  border: 1px solid #3a3326;
   border-radius: 14px;
   padding: 14px 16px;
   text-align: left;
@@ -11,7 +11,7 @@
 
 .post:hover {
   background: var(--surface-hover, #181e22);
-  border-color: #3a464d;
+  border-color: #c9a45c;
 }
 
 .post-header {
@@ -20,12 +20,12 @@
   flex-wrap: wrap;
   gap: 6px;
   font-size: 12.5px;
-  color: var(--text-muted, #8ba2ad);
+  color: var(--text-muted, #8f897c);
   margin-bottom: 6px;
 }
 
 .community-link {
-  color: #eef1f3;
+  color: #e8e2d4;
   font-weight: 600;
   text-decoration: none;
 }
@@ -41,7 +41,7 @@
 }
 
 .username:hover {
-  color: #eef1f3;
+  color: #e8e2d4;
   text-decoration: underline;
 }
 
@@ -103,7 +103,7 @@
   align-items: center;
   gap: 6px;
   height: 32px;
-  background: var(--pill, #1e262b);
+  background: var(--pill, #1b211f);
   color: #d7e0e5;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -115,5 +115,5 @@
 }
 
 .footer-button:hover {
-  background: var(--pill-hover, #2a3236);
+  background: var(--pill-hover, #232a27);
 }

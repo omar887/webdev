@@ -163,8 +163,6 @@ export default function SearchPage() {
         </div>
       </div>
 
-      {!q.trim() && <p className="search-hint">Type a query. Operators work too: subreddit:cats, author:ana, title:&quot;door latch&quot;.</p>}
-
       {search.isPending && q.trim() && <p className="search-hint">Searching…</p>}
 
       {search.isError && <p className="search-error">{search.error.message}</p>}
