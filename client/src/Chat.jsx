@@ -92,7 +92,7 @@ export default function Chat() {
                 loadConversations();
                 if (activeId) {
                     api
-                        .get("/api/conversations/" + activeId + "/messages")
+                        .get("/conversations/" + activeId + "/messages")
                         .then(function (res) {
                             setMessages(res.data.messages);
                             setHasMore(res.data.hasMore);

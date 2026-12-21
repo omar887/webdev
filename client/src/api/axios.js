@@ -1,6 +1,8 @@
 import axios from 'axios'
-
-const base = "http://localhost:3000/"
+let base = "http://localhost:3000/"
+if (import.meta.env.VITE_API_URL) {
+    base = import.meta.env.VITE_API_URL
+}
 const api = axios.create({ baseURL: base, withCredentials: true })
 
 // Passes successful responses through untouched.
