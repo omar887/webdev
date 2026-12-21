@@ -1,5 +1,12 @@
 export default function readImage(file, maxSize) {
   return new Promise((resolve, reject) => {
+    if (file.type === "image/gif") {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       const scale = Math.min(1, maxSize / Math.max(img.width, img.height));

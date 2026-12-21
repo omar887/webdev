@@ -9,7 +9,7 @@ const { rankerName } = require("./Database_scripts/search_scripts")
 
 const app = express()
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173", credentials: true }))
-app.use(express.json({ limit: "5mb" }))
+app.use(express.json({ limit: "10mb" }))
 app.use(cookieParser())
 
 app.get("/health", (req, res) => {
