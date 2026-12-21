@@ -46,7 +46,7 @@ export default function Navbar() {
     <>
       <header className="navbar">
         <Link to="/" className="nav-logo">
-          <img src={logo} alt="tidder" width="250" height="140" />
+          <img src={logo} alt="tidder" width="2500" height="1400" />
         </Link>
 
         <div className="nav-search">
