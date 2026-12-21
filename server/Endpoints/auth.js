@@ -100,7 +100,6 @@ router.post("/refresh", async (req, res) => {
     }
     const r = await refreshtokens.findrefreshtoken(hash(oldtoken))
     if (!r) {
-        cleartoken(res)
         return res.status(401).json({ error: "used" })
     }
 
