@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import readImage from "../api/readImage";
@@ -7,6 +7,8 @@ export default function SubmitPage() {
   const [communities, setCommunities] = useState([]);
   const [form, setForm] = useState({ comm_id: "", title: "", body: "", image_url: "" });
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -27,11 +29,16 @@ export default function SubmitPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     setError("");
     try {
       const res = await api.post("/posts", { ...form, image_url: form.image_url || null });
       navigate(`/posts/${res.data.id}/comments`);
     } catch (err) {
+      submittingRef.current = false;
+      setSubmitting(false);
       setError(err.response?.data?.error || "Could not create post.");
     }
   }
@@ -67,7 +74,9 @@ export default function SubmitPage() {
         />
         <input type="file" accept="image/*" onChange={pickImage} />
         {form.image_url && <img className="media" src={form.image_url} alt="Preview" />}
-        <button type="submit" className="feed-more">Post</button>
+        <button type="submit" className="feed-more" disabled={submitting}>
+          {submitting ? "Posting..." : "Post"}
+        </button>
       </form>
 
       {error && <p className="feed-msg">{error}</p>}
