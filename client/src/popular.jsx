@@ -5,6 +5,16 @@ import Post from "./Posts";
 const PAGE = 25;
 const TIMES = ["day", "week", "month", "year", "all"];
 
+function fetchPopular(sort, time, token) {
+  if (sort === "hot") {
+    return getFeed("hot", token, PAGE);
+  }
+  if (sort === "top") {
+    return searchFeed("top", token, PAGE, undefined, time);
+  }
+  return searchFeed("new", token, PAGE, undefined, "all");
+}
+
 export default function Popular() {
   const [sort, setSort] = useState("hot");
   const [posts, setPosts] = useState([]);
@@ -13,16 +23,6 @@ export default function Popular() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [time, setTime] = useState("day");
-
-  function load(token) {
-    if (sort === "hot") {
-      return getFeed("hot", token, PAGE);
-    }
-    if (sort === "top") {
-      return searchFeed("top", token, PAGE, undefined, time);
-    }
-    return searchFeed("new", token, PAGE, undefined, "all");
-  }
 
   function switchSort(next) {
     if (next === sort) return;
@@ -44,7 +44,7 @@ export default function Popular() {
   useEffect(() => {
     let cancelled = false;
 
-    load(undefined)
+    fetchPopular(sort, time, undefined)
       .then((data) => {
         if (cancelled) return;
         setPosts(data.posts);
@@ -67,7 +67,7 @@ export default function Popular() {
     if (!nextCursor) return;
     setLoadingMore(true);
     try {
-      const data = await load(nextCursor);
+      const data = await fetchPopular(sort, time, nextCursor);
       setPosts((prev) => prev.concat(data.posts));
       setNextCursor(data.nextCursor);
     } catch (err) {

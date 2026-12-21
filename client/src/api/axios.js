@@ -11,11 +11,18 @@ function okay(success) {
 }
 
 // Refreshes an expired access token once via /auth/refresh and retries the request.
+let refreshPromise = null
+
 async function notokay(failure) {
     if (failure.response?.data?.error === "expired" && !failure.config._retry) {
         failure.config._retry = true
         try {
-            await api.post('/auth/refresh')
+            if (!refreshPromise) {
+                refreshPromise = api.post('/auth/refresh').finally(() => {
+                    refreshPromise = null
+                })
+            }
+            await refreshPromise
             return api(failure.config)
         } catch (errrefresh) {
             return Promise.reject(errrefresh)
@@ -87,15 +94,23 @@ export async function getFeed(sort = "hot", token = undefined, limit = 25) {
         return searchFeed(sort, token, limit)
     }
 
-    const res = await api.get("/posts", {
-        params: { sort, offset: token?.offset ?? 0, limit },
-        timeout: 4000,
-    })
-    return {
-        posts: res.data.posts || [],
-        hasMore: Boolean(res.data.hasMore),
-        nextCursor: res.data.hasMore ? { source: "redis", offset: res.data.nextOffset } : null,
+    if (token?.source !== "search") {
+        try {
+            const res = await api.get("/posts", {
+                params: { sort, offset: token?.offset ?? 0, limit },
+                timeout: 4000,
+            })
+            return {
+                posts: res.data.posts || [],
+                hasMore: Boolean(res.data.hasMore),
+                nextCursor: res.data.hasMore ? { source: "redis", offset: res.data.nextOffset } : null,
+            }
+        } catch (err) {
+            if (token?.source === "redis") throw err
+        }
     }
+
+    return searchFeed(sort, token, limit)
 }
 
 export async function getCommunityFeed(community, sort = "hot", token = undefined, limit = 25) {

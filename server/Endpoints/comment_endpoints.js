@@ -7,14 +7,20 @@ const { COMMENT_CREATED } = require("../Kafka/topics")
 const router = express.Router()
 
 async function buildComment(row){
-    const result = await pool.query('SELECT * FROM users WHERE id = $1', [row.user_id]);
-    const user = result.rows[0];
+    let username = row.username;
+    let avatar_url = row.avatar_url;
+    if (username === undefined) {
+        const result = await pool.query('SELECT * FROM users WHERE id = $1', [row.user_id]);
+        const user = result.rows[0];
+        username = user ? user.username : "deleted";
+        avatar_url = user ? user.avatar_url : null;
+    }
     const deleted = row.deleted_at != null
     const cur = {}
     cur.id = row.id
     // deleted comments stay in the list so their replies keep a parent
-    cur.username = deleted ? "[deleted]" : user.username
-    cur.avatar_url = user.avatar_url
+    cur.username = deleted ? "[deleted]" : (username || "deleted")
+    cur.avatar_url = deleted ? null : avatar_url
     cur.body = deleted ? "[deleted]" : row.body
     cur.created_at = row.created_at
     cur.upvotes = row.score
@@ -23,16 +29,17 @@ async function buildComment(row){
     return cur;
 }
 
-router.get("/posts/:postid/comments", verifytoken, async (req,res) => {
+router.get("/posts/:postid/comments", verifytoken.optional, async (req,res) => {
     try{
         
-        const loggedUserId = req.user.id
+        const loggedUserId = req.user ? req.user.id : null
         const postid = req.params.postid
 
         const { rows } = await pool.query(
             `
-            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            SELECT c.*, u.username, u.avatar_url, COALESCE(v.voted, 0) AS "userVote"
             FROM comments c
+            LEFT JOIN users u ON u.id = c.user_id
             LEFT JOIN user_interaction_comments v
             ON v.comment_id = c.id AND v.user_id = $1
             WHERE c.post_id = $2;
@@ -107,15 +114,16 @@ router.post("/posts/:postid/comments", verifytoken, async (req,res) => {
     }
 })
 
-router.get("/comments/:id", verifytoken, async (req,res) => {
+router.get("/comments/:id", verifytoken.optional, async (req,res) => {
     try{
 
-        const loggedUserId = req.user.id
+        const loggedUserId = req.user ? req.user.id : null
         const id = req.params.id
         const { rows } = await pool.query(
             `
-            SELECT c.*, COALESCE(v.voted, 0) AS "userVote"
+            SELECT c.*, u.username, u.avatar_url, COALESCE(v.voted, 0) AS "userVote"
             FROM comments c
+            LEFT JOIN users u ON u.id = c.user_id
             LEFT JOIN user_interaction_comments v
             ON v.comment_id = c.id AND v.user_id = $1
             WHERE c.id = $2;
@@ -123,6 +131,9 @@ router.get("/comments/:id", verifytoken, async (req,res) => {
         );
 
         const comment = rows[0]
+        if (!comment) {
+            return res.status(404).json({ error: "Comment not found" });
+        }
 
         res.json(await buildComment(comment))
 
@@ -196,14 +207,20 @@ router.delete("/comments/:id", verifytoken, async (req,res) => {
         const comment_id = req.params.id
 
         const existing = await client.query(
-            `SELECT user_id FROM comments WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`,
+            `SELECT c.user_id, com.creator
+             FROM comments c
+             JOIN posts p ON p.id = c.post_id
+             JOIN community com ON com.id = p.community_id
+             WHERE c.id = $1 AND c.deleted_at IS NULL FOR UPDATE OF c`,
             [comment_id]
         );
         if (existing.rowCount === 0) {
             await client.query("ROLLBACK");
             return res.status(404).json({ error: "Comment not found" });
         }
-        if (String(existing.rows[0].user_id) !== String(user_id)) {
+        const isOwner = String(existing.rows[0].user_id) === String(user_id);
+        const isMod = String(existing.rows[0].creator) === String(user_id);
+        if (!isOwner && !isMod) {
             await client.query("ROLLBACK");
             return res.status(403).json({ error: "You can only delete your own comments" });
         }

@@ -41,49 +41,47 @@ async function findConversation(myId, otherId) {
 // get all chats for one user, newest message first
 async function getConversations(userId) {
   const res = await pool.query(
-    `SELECT
-       m.message_id,
-       m.sender_id,
-       m.receiver_id,
-       m.message,
-       m.created_at,
-       m.is_read,
-       u.username AS peer_username,
-       u.avatar_url AS peer_avatar
-     FROM chats_with m
-     JOIN users u ON u.id = (CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END)
-     WHERE m.sender_id = $1 OR m.receiver_id = $1
-     ORDER BY m.message_id DESC`,
+    `SELECT * FROM (
+       SELECT DISTINCT ON (peer_id)
+         peer_id,
+         m.message_id,
+         m.message,
+         m.created_at,
+         u.username AS peer_username,
+         u.avatar_url AS peer_avatar,
+         EXISTS (
+           SELECT 1 FROM chats_with u2
+           WHERE u2.sender_id = peer_id AND u2.receiver_id = $1 AND u2.is_read = false
+         ) AS has_unread
+       FROM (
+         SELECT
+           message_id,
+           message,
+           created_at,
+           CASE WHEN sender_id = $1 THEN receiver_id ELSE sender_id END AS peer_id
+         FROM chats_with
+         WHERE sender_id = $1 OR receiver_id = $1
+       ) m
+       JOIN users u ON u.id = m.peer_id
+       ORDER BY peer_id, m.message_id DESC
+     ) latest
+     ORDER BY message_id DESC`,
     [userId]
   );
 
   const chats = [];
-  const byPeer = {};
-
   for (let i = 0; i < res.rows.length; i++) {
     const r = res.rows[i];
-    let peerId = String(r.sender_id);
-    if (String(r.sender_id) === String(userId)) {
-      peerId = String(r.receiver_id);
-    }
-
-    const isUnreadForMe = String(r.receiver_id) === String(userId) && !r.is_read;
-
-    if (!byPeer[peerId]) {
-      const chat = {
-        id: peerId,
-        peerId: peerId,
-        peerUsername: r.peer_username,
-        peerAvatar: r.peer_avatar,
-        lastMessage: r.message,
-        lastMessageAt: r.created_at,
-        hasUnread: isUnreadForMe,
-      };
-      byPeer[peerId] = chat;
-      chats.push(chat);
-    } else if (isUnreadForMe) {
-      byPeer[peerId].hasUnread = true;
-    }
+    const peerId = String(r.peer_id);
+    chats.push({
+      id: peerId,
+      peerId: peerId,
+      peerUsername: r.peer_username,
+      peerAvatar: r.peer_avatar,
+      lastMessage: r.message,
+      lastMessageAt: r.created_at,
+      hasUnread: r.has_unread,
+    });
   }
 
   return chats;

@@ -105,6 +105,10 @@ router.post("/refresh", async (req, res) => {
 
     await refreshtokens.deleterefreshtoken(hash(oldtoken))
     const user = await users.finduserbyid(data.id)
+    if (!user) {
+        cleartoken(res)
+        return res.status(401).json({ error: "not good" })
+    }
 
     await injecttoken(res, user)
     res.json({ result: true })

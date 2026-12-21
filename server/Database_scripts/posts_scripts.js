@@ -5,7 +5,7 @@ async function getById(post_id) {
         `SELECT p.id,u.username, u.avatar_url AS user_pfp,
                 p.title, p.body, p.url AS media, p.created_at,
                 p.score AS votes, p.comment_count AS comments_number,community_id,
-                c.name AS community_name
+                c.name AS community_name, c.creator AS community_creator
          FROM posts p
          JOIN users u ON u.id = p.user_id
          JOIN community c ON c.id = p.community_id
@@ -13,6 +13,23 @@ async function getById(post_id) {
         [post_id]
     );
     return rows[0] ?? null;
+}
+
+async function getByIds(ids) {
+    if (!ids || ids.length === 0) return [];
+    const { rows } = await pool.query(
+        `SELECT p.id, u.username, u.avatar_url AS user_pfp,
+                p.title, p.body, p.url AS media, p.created_at,
+                p.score AS votes, p.comment_count AS comments_number, p.community_id,
+                c.name AS community_name, c.creator AS community_creator
+         FROM posts p
+         JOIN users u ON u.id = p.user_id
+         JOIN community c ON c.id = p.community_id
+         WHERE p.id = ANY($1::uuid[])
+         ORDER BY array_position($1::uuid[], p.id)`,
+        [ids]
+    );
+    return rows;
 }
 
 async function create(comm_id , user_id , title , body , image_url) {
@@ -36,6 +53,17 @@ async function getOwnerId(post_id) {
         [post_id]
     );
     return res.rows[0]?.user_id ?? null;
+}
+
+async function getPostAccess(post_id) {
+    const res = await pool.query(
+        `SELECT p.user_id, c.creator
+         FROM posts p
+         JOIN community c ON c.id = p.community_id
+         WHERE p.id = $1`,
+        [post_id]
+    );
+    return res.rows[0] || null;
 }
 
 async function deletePost(post_id) {
@@ -91,4 +119,4 @@ async function getBoardRows(column, communityId, limit) {
   );
   return rows;
 }
-module.exports = { getById, create, update, getOwnerId, deletePost, setHotScore, getHotScores, getIdsByCommunity, getBoardRows }
+module.exports = { getById, getByIds, create, update, getOwnerId, getPostAccess, deletePost, setHotScore, getHotScores, getIdsByCommunity, getBoardRows }

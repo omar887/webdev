@@ -97,27 +97,23 @@ function PostDetails({ postId }) {
     let cancelled = false;
     async function loadPost() {
       try {
-        const { data } = await api.get(`/posts/${postId}`, { timeout: 10000 });
-        if (cancelled) return;
-        const [vote, community] = await Promise.all([
+        const [postRes, voteRes, commentsRes, similarRes] = await Promise.all([
+          api.get(`/posts/${postId}`, { timeout: 10000 }),
           api.get(`/posts/${postId}/vote`, { timeout: 4000 }).catch(() => null),
-          data.community_id && !data.community_name
-            ? api.get(`/communities/${data.community_id}`, { timeout: 4000 }).catch(() => null)
-            : null,
+          api.get(`/posts/${postId}/comments`).catch(() => null),
+          api.get(`/posts/${postId}/similar`).catch(() => null),
         ]);
         if (cancelled) return;
+
+        const data = postRes.data;
         setPost({
           ...data,
-          community_name: data.community_name || community?.data.community?.name,
-          votes: vote?.data.score ?? data.votes,
-          user_vote: vote?.data.userVote ?? data.user_vote,
+          votes: voteRes?.data.score ?? data.votes,
+          user_vote: voteRes?.data.userVote ?? data.user_vote,
         });
-        api.get(`/posts/${postId}/similar`)
-          .then(res => setSimilar(Array.isArray(res.data) ? res.data : []))
-          .catch(() => setSimilar([]));
-        api.get(`/posts/${postId}/comments`)
-          .then(res => setComments(res.data))
-          .catch(() => setCommentError("Could not load comments."));
+        if (commentsRes) setComments(commentsRes.data);
+        else setCommentError("Could not load comments.");
+        setSimilar(Array.isArray(similarRes?.data) ? similarRes.data : []);
       } catch (err) {
         if (cancelled) return;
         const status = err.response?.status;
@@ -153,7 +149,22 @@ function PostDetails({ postId }) {
     setComments(previous => [...previous, data]);
   }
 
+  async function deleteComment(commentId) {
+    if (!window.confirm("Delete this comment?")) return;
+    try {
+      await api.delete(`/comments/${commentId}`);
+      setComments(previous =>
+        previous.map(c =>
+          c.id === commentId ? { ...c, username: "[deleted]", avatar_url: null, body: "[deleted]", deleted: true } : c
+        )
+      );
+    } catch {
+      setCommentError("Could not delete comment.");
+    }
+  }
+
   const isOwner = me && me.username === post?.username;
+  const isMod = me && post?.community_creator && String(me.id) === String(post.community_creator);
 
   if (postError) return <p role="alert" className="feed-msg">{postError}</p>;
   if (!post) return <p className="feed-msg">Loading post...</p>;
@@ -161,9 +172,9 @@ function PostDetails({ postId }) {
   return (
     <div className="feed post-details">
       <Post {...post} comments_number={comments?.length ?? post.comments_number} />
-      {isOwner && !editing && (
+      {(isOwner || isMod) && !editing && (
         <div className="post-owner-actions">
-          <button type="button" className="footer-button" onClick={startEdit}>Edit post</button>
+          {isOwner && <button type="button" className="footer-button" onClick={startEdit}>Edit post</button>}
           <button type="button" className="footer-button" onClick={deletePost}>Delete post</button>
         </div>
       )}
@@ -206,7 +217,16 @@ function PostDetails({ postId }) {
       </form>
       {commentError && <p role="alert">{commentError}</p>}
       {!comments && !commentError && <p className="feed-msg">Loading comments...</p>}
-      {comments && <CommentList comments={buildCommentTree(comments)} onVote={onVote} onReply={submitReply} />}
+      {comments && (
+        <CommentList
+          comments={buildCommentTree(comments)}
+          onVote={onVote}
+          onReply={submitReply}
+          onDelete={deleteComment}
+          me={me}
+          isMod={isMod}
+        />
+      )}
       {similar.length > 0 && (
         <section className="comm-list" aria-label="Similar posts">
           <h3>Similar posts</h3>

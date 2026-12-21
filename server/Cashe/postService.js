@@ -57,4 +57,4 @@ async function votePost(userId, postId, value, isUpvote) {
   return result;
 }
 
-module.exports = { getPost, updatePost, deletePost, createPost, votePost ,getOwnerId: posts.getOwnerId };
+module.exports = { getPost, getPosts: posts.getByIds, updatePost, deletePost, createPost, votePost, getOwnerId: posts.getOwnerId, getPostAccess: posts.getPostAccess };

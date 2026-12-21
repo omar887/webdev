@@ -18,11 +18,12 @@ function timeAgo(dateString) {
     return `${Math.floor(months / 12)}y ago`;
 }
 
-export default function Comment({ comment, onVote, onReply }){
+export default function Comment({ comment, onVote, onReply, onDelete, me, isMod }){
     const [replying, setReplying] = useState(false)
     const [reply, setReply] = useState("")
     const [posting, setPosting] = useState(false)
     const [error, setError] = useState("")
+    const canDelete = !comment.deleted && comment.body !== "[deleted]" && (isMod || (me && me.username === comment.username))
 
     async function submitReply(event) {
         event.preventDefault()
@@ -67,6 +68,11 @@ export default function Comment({ comment, onVote, onReply }){
                         <CommentIcon />
                         {replying ? "Cancel" : "Reply"}
                     </button>
+                    {canDelete && onDelete && (
+                        <button type="button" className="footer-button" onClick={() => onDelete(comment.id)}>
+                            Delete
+                        </button>
+                    )}
                 </div>
                 {replying && (
                     <form className="comment-form" onSubmit={submitReply}>
@@ -77,7 +83,7 @@ export default function Comment({ comment, onVote, onReply }){
                     </form>
                 )}
                 {comment.replies.length > 0 && (
-                    <CommentList comments={comment.replies} onVote={onVote} onReply={onReply} />
+                    <CommentList comments={comment.replies} onVote={onVote} onReply={onReply} onDelete={onDelete} me={me} isMod={isMod} />
                 )}
             </div>
         </li>

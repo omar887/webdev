@@ -6,9 +6,10 @@ const leaderboard = require("../Cashe/leaderboards.js");
 const votes = require("../Database_scripts/votes_scripts");
 const router = express.Router();
 // Get all communities
-router.get("/communities", verifytoken, async (req, res) => {
+router.get("/communities", verifytoken.optional, async (req, res) => {
     try {
-        const communities = await scripts.getAllCommunities(req.user.id);
+        const userId = req.user ? req.user.id : null;
+        const communities = await scripts.getAllCommunities(userId);
         res.json({ communities });
     } catch (err) {
         console.error(err);
@@ -16,11 +17,13 @@ router.get("/communities", verifytoken, async (req, res) => {
     }
 });
 // Get a specific community
-router.get("/communities/:id", verifytoken, async (req, res) => {
-    try {const id = req.params.id;
+router.get("/communities/:id", verifytoken.optional, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const userId = req.user ? req.user.id : null;
         const community = /^\d+$/.test(id)
-            ? await scripts.getCommunityById(id, req.user.id)
-            : await scripts.getCommunityByName(id, req.user.id);
+            ? await scripts.getCommunityById(id, userId)
+            : await scripts.getCommunityByName(id, userId);
         if (!community) {
             return res.status(404).json({ error: "Community not found" });
         }
@@ -31,12 +34,13 @@ router.get("/communities/:id", verifytoken, async (req, res) => {
     }
 });
 // Get community posts
-router.get("/communities/:id/posts", verifytoken, async (req, res) => {
+router.get("/communities/:id/posts", verifytoken.optional, async (req, res) => {
     try {
         const key = req.params.id;
+        const userId = req.user ? req.user.id : null;
         const community = /^\d+$/.test(key)
-            ? await scripts.getCommunityById(key, req.user.id)
-            : await scripts.getCommunityByName(key, req.user.id);
+            ? await scripts.getCommunityById(key, userId)
+            : await scripts.getCommunityByName(key, userId);
         if (!community) {
             return res.status(404).json({ error: "Community not found" });
         }
@@ -44,14 +48,14 @@ router.get("/communities/:id/posts", verifytoken, async (req, res) => {
         const inpLimit = parseInt(req.query.limit);
         const inpOffset = parseInt(req.query.offset);
         const offset = Math.max(Number.isNaN(inpOffset) ? 0 : inpOffset, 0);
-        const limit = Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1);
+        const limit = Math.min(Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1), 50);
 
         const { ids, hasMore } = await leaderboard.getPostIds("hot", community.id, offset, limit);
-        const posts = await scripts.getCommunityPosts(community.id, req.user.id, ids);
+        const posts = await scripts.getCommunityPosts(community.id, userId, ids);
 
         let myVotes = {};
-        if (req.user && ids.length > 0) {
-            const status = await votes.getVotesStatus(req.user.id, ids, []);
+        if (userId && ids.length > 0) {
+            const status = await votes.getVotesStatus(userId, ids, []);
             myVotes = status.posts;
         }
 
