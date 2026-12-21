@@ -10,14 +10,16 @@ async function injecttoken(res,user) {
     await savedbrefresh(user.id,hash(refresh))
     res.cookie("accesstoken", access, {
         httpOnly: true,
-        secure: false,
+        secure: true,
+        sameSite: "none",
         path: "/",
         maxAge:7*24*60*60*1000
     })
     res.cookie("refreshtoken", refresh, {
         httpOnly: true,
-        secure: false,
-        path: "/auth",
+        secure: true,
+        sameSite: "none",
+        path: "/api/auth",
         maxAge:7*24*60*60*1000
     })
 
@@ -26,14 +28,16 @@ async function injecttoken(res,user) {
 function cleartoken(res){
     res.clearCookie("accesstoken", {
         httpOnly: true,
-        secure: false,  
+        secure: true,
+        sameSite: "none",
         path: "/"
     })
 
     res.clearCookie("refreshtoken", {
         httpOnly: true,
-        secure: false,
-        path: "/auth"
+        secure: true,
+        sameSite: "none",
+        path: "/api/auth"
     })
 }
 
