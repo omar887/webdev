@@ -103,9 +103,8 @@ function PostDetails({ postId }) {
   }
 
   async function submitReply(parent_id, body) {
-    await api.post(`/posts/${postId}/comments`, { body, parent_id });
-    const refreshed = await api.get(`/posts/${postId}/comments`);
-    setComments(refreshed.data);
+    const { data } = await api.post(`/posts/${postId}/comments`, { body, parent_id });
+    setComments(previous => [...previous, data]);
   }
 
   if (postError) return <p role="alert" className="feed-msg">{postError}</p>;
