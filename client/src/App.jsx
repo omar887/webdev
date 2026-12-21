@@ -12,6 +12,7 @@ import PostComments from "./CommentMain";
 import Chat from "./Chat";
 import LogIn from "./LogIn";
 import SignUp from "./SignUp";
+import NotFound from "./NotFound";
 
 // Main app router: Tidder Layout wraps all browsing pages; auth pages stand alone.
 function App() {
@@ -26,6 +27,7 @@ function App() {
         <Route path="/u/:username" element={<UserProfilePage />} />
         <Route path="/posts/:postId/comments" element={<PostComments />} />
         <Route path="/chat" element={<Chat />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       <Route path="/login" element={<LogIn />} />
