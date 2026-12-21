@@ -15,73 +15,49 @@ export default function CommunitiesPage() {
   const [form, setForm] = useState({ name: "", title: "", description: "" });
   const [showCreate, setShowCreate] = useState(false);
 
-  // Loads either a single community's public posts or the full communities list.
+  // Calls the real authenticated /communities endpoints (no /search fallback when logged out).
   useEffect(() => {
     let cancelled = false;
 
-    if (name) {
-      api
-        .get("/search", { params: { type: "posts", community: name, sort: "hot", limit: 25 } })
-        .then((res) => {
-          if (cancelled) return;
-          setError("");
-          setPosts(
-            (res.data.results || []).map((r) => ({
-              id: r.id,
-              title: r.title,
-              body: r.snippet ? r.snippet.replace(/<\/?mark>/g, "") : "",
-              username: r.author?.username || "deleted",
-              votes: r.score ?? 0,
-              comments_number: r.comment_count ?? 0,
-              created_at: r.created_at,
-            }))
-          );
-        })
-        .catch(() => {
-          if (!cancelled) setError(`Could not load posts for r/${name}.`);
-        })
-        .finally(() => {
-          if (!cancelled) setLoadedKey(viewKey);
-        });
-    } else {
-      api
-        .get("/communities")
-        .then((res) => {
-          if (cancelled) return;
-          setError("");
-          setCommunities(res.data.communities || []);
-        })
-        .catch(() =>
-          api
-            .get("/search", { params: { type: "communities", nsfw: "false", sort: "top", limit: 50 } })
-            .then((res) => {
-              if (cancelled) return;
-              setError("");
-              setCommunities(
-                (res.data.results || []).map((r) => ({
-                  id: r.id,
-                  name: r.title,
-                  title: r.title,
-                  description: r.snippet ? r.snippet.replace(/<\/?mark>/g, "") : "",
-                  member_count: r.score ?? 0,
-                }))
-              );
-            })
-            .catch(() => {
-              if (!cancelled) setError("Could not load communities.");
-            })
-        )
-        .finally(() => {
-          if (!cancelled) setLoadedKey(viewKey);
-        });
-    }
+    api
+      .get("/communities")
+      .then(async (res) => {
+        if (cancelled) return;
+        const list = res.data.communities || [];
+        setError("");
+        setCommunities(list);
+
+        if (name) {
+          const match = list.find((c) => String(c.name).toLowerCase() === String(name).toLowerCase());
+          if (!match) {
+            setPosts([]);
+            setError(`Community r/${name} not found.`);
+            return;
+          }
+          const postsRes = await api.get(`/communities/${match.id}/posts`);
+          if (!cancelled) setPosts(postsRes.data.posts || []);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCommunities([]);
+        setPosts([]);
+        setError(
+          err.response?.status === 401
+            ? name ? `Log in to view r/${name}.` : "Log in to see communities."
+            : "Could not load communities."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(viewKey);
+      });
 
     return () => {
       cancelled = true;
     };
   }, [name, viewKey]);
 
-  // Creates a new public community via POST /communities.
+  // Creates a new community via POST /communities.
   async function handleCreate(e) {
     e.preventDefault();
     setError("");
