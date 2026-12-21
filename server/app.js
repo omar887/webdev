@@ -22,6 +22,7 @@ app.get("/health", (req, res) => {
     })
 })
 
+app.use("/api/ai", require("./Endpoints/ai_endpoints"))
 app.use("/auth", require("./Endpoints/auth"))
 app.use("/users", require("./Endpoints/users"))
 app.use("/conversations", require("./Endpoints/chat_endpoints"))
