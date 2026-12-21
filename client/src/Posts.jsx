@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import chat from "./assets/chat.png";
+import { CommentIcon, ShareIcon } from "./RedditIcons";
 import Votes from "./Votes";
 import Avatar from "./components/Avatar";
 import "./Posts.css";
@@ -60,11 +60,11 @@ function Post(props) {
         />
 
         <Link to={`/posts/${post_id}/comments`} className="footer-button">
-          <img src={chat} alt="" width="15" /> {comments_number}
+          <CommentIcon /> {comments_number}
         </Link>
 
         <button type="button" className="footer-button" onClick={share}>
-          {copied ? "Link copied" : "Share"}
+          <ShareIcon /> {copied ? "Link copied" : "Share"}
         </button>
       </footer>
     </article>

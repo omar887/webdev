@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import checkImage from "../api/checkImage";
+import readImage from "../api/readImage";
 
 export default function SubmitPage() {
   const [communities, setCommunities] = useState([]);
@@ -13,13 +13,14 @@ export default function SubmitPage() {
     api.get("/communities").then((res) => setCommunities(res.data.communities));
   }, []);
 
+  async function pickImage(e) {
+    const image_url = await readImage(e.target.files[0], 1200);
+    setForm((f) => ({ ...f, image_url }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    if (form.image_url && !(await checkImage(form.image_url))) {
-      setError("That link is not an image.");
-      return;
-    }
     try {
       const res = await api.post("/posts", { ...form, image_url: form.image_url || null });
       navigate(`/posts/${res.data.id}/comments`);
@@ -57,12 +58,7 @@ export default function SubmitPage() {
           value={form.body}
           onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
         />
-        <input
-          type="url"
-          placeholder="Image URL"
-          value={form.image_url}
-          onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
-        />
+        <input type="file" accept="image/*" onChange={pickImage} />
         {form.image_url && <img className="media" src={form.image_url} alt="Preview" />}
         <button type="submit" className="feed-more">Post</button>
       </form>

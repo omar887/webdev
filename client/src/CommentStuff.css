@@ -18,30 +18,29 @@ ul{
 }
 
 .small-panel button{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 30px;
-    height: auto;
+    padding: 4px;
+    color: #d7e0e5;
     background: none;
     border: none;
+    border-radius: 999px;
     cursor: pointer;
 }
 
-
-.small-panel button img{
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-}
-
-.small-panel button img:hover{
+.small-panel button:hover {
     background-color: rgba(255, 255, 255, 0.1);
-    padding: 2px;
-    border-radius: 1000px;
 }
 
+.small-panel button.up:hover {
+    color: #ff4500;
+}
 
-.comment button .hover {display: none}
-.comment button:hover .normal {display: none}
-.comment button:hover .hover {display: inline}
+.small-panel button.down:hover {
+    color: #6a5cff;
+}
 
 .small-panel{
     display: inline-flex;

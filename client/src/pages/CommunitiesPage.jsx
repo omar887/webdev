@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getCommunityFeed, getNewCommunityFeed } from "../api/axios";
 import Post from "../Posts";
 import Avatar from "../components/Avatar";
-import checkImage from "../api/checkImage";
+import readImage from "../api/readImage";
 
 const PAGE = 25;
 
@@ -69,12 +69,13 @@ export default function CommunitiesPage() {
     setEditingCommunity(true);
   }
 
+  async function pickCommunityImage(e) {
+    const image = await readImage(e.target.files[0], 256);
+    setCommunityForm((f) => ({ ...f, image }));
+  }
+
   async function saveCommunity(e) {
     e.preventDefault();
-    if (communityForm.image && !(await checkImage(communityForm.image))) {
-      setError("The icon link is not an image.");
-      return;
-    }
     try {
       const res = await api.patch(`/communities/${community.id}`, {
         title: communityForm.title,
@@ -240,12 +241,10 @@ export default function CommunitiesPage() {
               value={communityForm.description}
               onChange={(e) => setCommunityForm((f) => ({ ...f, description: e.target.value }))}
             />
-            <input
-              type="url"
-              placeholder="Icon image URL"
-              value={communityForm.image}
-              onChange={(e) => setCommunityForm((f) => ({ ...f, image: e.target.value }))}
-            />
+            <label className="comm-icon-picker">
+              <Avatar src={communityForm.image} name={community.name} size={48} />
+              <input type="file" accept="image/*" onChange={pickCommunityImage} />
+            </label>
             <div className="post-owner-actions">
               <button type="submit" className="nav-login-btn">Save</button>
               <button type="button" className="footer-button" onClick={() => setEditingCommunity(false)}>Cancel</button>

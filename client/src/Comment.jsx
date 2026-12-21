@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from './components/Avatar'
-import chat from './assets/chat.png'
-import { UpvoteIcon, UpvoteFillIcon, DownvoteIcon, DownvoteFillIcon } from './RedditIcons'
+import { UpvoteIcon, UpvoteFillIcon, DownvoteIcon, DownvoteFillIcon, CommentIcon } from './RedditIcons'
 import CommentList from './CommentList'
 
 function timeAgo(dateString) {
@@ -65,7 +64,7 @@ export default function Comment({ comment, onVote, onReply }){
                     </div>
                     <button type="button" className="footer-button" aria-expanded={replying}
                         disabled={posting} onClick={() => setReplying(!replying)}>
-                        <img src={chat} alt="" width="15" />
+                        <CommentIcon />
                         {replying ? "Cancel" : "Reply"}
                     </button>
                 </div>

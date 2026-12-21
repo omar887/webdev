@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
-import checkImage from "../api/checkImage";
+import readImage from "../api/readImage";
 import Post from "../Posts";
 import Avatar from "../components/Avatar";
 
@@ -74,28 +74,24 @@ export default function UserProfilePage() {
     }
   }
 
+  async function pickAvatar(e) {
+    setAvatarUrl(await readImage(e.target.files[0], 256));
+  }
+
+  async function pickBanner(e) {
+    setBannerUrl(await readImage(e.target.files[0], 1500));
+  }
+
   async function handleSaveProfile(e) {
     e.preventDefault();
     setStatusMsg("");
-    if (avatarUrl && !(await checkImage(avatarUrl))) {
-      setStatusMsg("The avatar link is not an image.");
-      return;
-    }
-    if (bannerUrl && !(await checkImage(bannerUrl))) {
-      setStatusMsg("The banner link is not an image.");
-      return;
-    }
     try {
       await api.patch("/users/me/avatar", { avatarUrl });
       await api.patch("/users/me/banner", { bannerUrl });
       if (newUsername !== profile.username) {
         await api.patch("/users/me/username", { username: newUsername });
-        window.location.href = `/u/${newUsername}`;
-        return;
       }
-      setProfile((prev) => ({ ...prev, avatar_url: avatarUrl, banner_url: bannerUrl }));
-      setEditing(false);
-      setStatusMsg("Profile updated.");
+      window.location.href = `/u/${newUsername}`;
     } catch (err) {
       setStatusMsg(err.response?.data?.error || "Could not update profile.");
     }
@@ -238,12 +234,14 @@ export default function UserProfilePage() {
               <input value={newUsername} onChange={(e) => setNewUsername(e.target.value)} />
             </label>
             <label>
-              Avatar URL
-              <input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
+              Avatar
+              <Avatar src={avatarUrl} name={profile.username} size={64} />
+              <input type="file" accept="image/*" onChange={pickAvatar} />
             </label>
             <label>
-              Banner URL
-              <input type="url" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." />
+              Banner
+              {bannerUrl && <img className="profile-banner" src={bannerUrl} alt="" />}
+              <input type="file" accept="image/*" onChange={pickBanner} />
             </label>
             <button type="submit" className="nav-login-btn">Save</button>
           </form>
