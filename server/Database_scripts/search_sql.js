@@ -4,6 +4,7 @@ const { CONTENT_TYPES, TIMEFRAMES, escapeLike, buildSiteRegex } = require("./sea
 
 const CANDIDATE_CAP = 1000;
 const VECTOR_CANDIDATE_CAP = 200;
+const MAX_VECTOR_DIST = 0.34;
 
 // ranking weights
 const WEIGHTS = Object.freeze({
@@ -155,7 +156,8 @@ SELECT c.doc_type, c.doc_id, c.post_id, c.community_id, c.community_name,
             ELSE coalesce(c.body, '')
        END AS snippet
   FROM candidates c
- WHERE ($3::text IS NULL OR lower(c.community_name) = lower($3))
+ WHERE c.dist <= ${MAX_VECTOR_DIST}
+   AND ($3::text IS NULL OR lower(c.community_name) = lower($3))
    AND ($4::text IS NULL OR lower(c.author_name) = lower($4))
    AND ($5::timestamptz IS NULL OR c.created_at >= $5)
    AND ($6::boolean IS NULL OR c.is_nsfw = $6)
