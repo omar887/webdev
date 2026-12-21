@@ -1,26 +1,39 @@
-import chat from "./assets/chat.png";
 import { Link } from "react-router-dom";
+import chat from "./assets/chat.png";
 import Votes from "./Votes";
 import "./Posts.css";
 
-// Renders a single post card with clickable author profile and thread links.
+// Renders a Reddit-style dark post card with clickable community, author, and thread links.
 function Post(props) {
   const post_id = props.id ?? props.post_id;
-  const username = props.username;
+  const username = props.username || "deleted";
   const user_pfp = props.user_pfp;
+  const community_name = props.community_name;
   const title = props.title;
   const body = props.body;
   const media = props.media;
   const created_at = props.created_at;
   const votes = props.votes ?? 0;
   const user_vote = props.user_vote ?? 0;
-  const comments_number = props.comments_number;
+  const comments_number = props.comments_number ?? 0;
 
   return (
     <article className="post">
       <header className="post-header">
-        {user_pfp && <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />}
-        <Link to={`/u/${encodeURIComponent(username || "")}`} className="username">
+        {user_pfp ? (
+          <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />
+        ) : (
+          <span className="pfp-fallback">{(community_name || username)[0]?.toUpperCase()}</span>
+        )}
+        {community_name && (
+          <>
+            <Link to={`/r/${encodeURIComponent(community_name)}`} className="community-link">
+              r/{community_name}
+            </Link>
+            <span className="dot">•</span>
+          </>
+        )}
+        <Link to={`/u/${encodeURIComponent(username)}`} className="username">
           u/{username}
         </Link>
         <span className="dot">•</span>
@@ -45,10 +58,16 @@ function Post(props) {
         />
 
         <Link to={`/posts/${post_id}/comments`} className="footer-button">
-          <img src={chat} alt="" width="16" /> {comments_number ?? 0}
+          <img src={chat} alt="" width="15" /> {comments_number}
         </Link>
 
-        <button type="button" className="footer-button">Share</button>
+        <button
+          type="button"
+          className="footer-button"
+          onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/posts/${post_id}/comments`)}
+        >
+          Share
+        </button>
       </footer>
     </article>
   );

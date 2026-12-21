@@ -1,38 +1,62 @@
-.app-shell { 
-    display: flex; 
-    flex-direction: column; 
-    min-height: 100svh; 
-    background: #0e1113; 
-    color: #eef1f3; 
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    width: 100%;
+    background: #0b1416;
+    color: #eef1f3;
 }
-.navbar { 
+.navbar {
     position: sticky;
-    top: 0; 
-    z-index: 10; 
-    display: flex; 
-    align-items: center; 
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
     gap: 16px;
-    padding: 8px 16px; 
-    background: #13171a; 
-    border-bottom: 1px solid #2a3236; 
+    padding: 8px 20px;
+    background: #0e1417;
+    border-bottom: 1px solid #262e33;
 }
-.nav-search { 
-    flex: 1; 
-    max-width: 600px; 
-    margin: 0 auto; }
-.nav-search input { 
-    width: 100%; 
-    box-sizing: border-box; 
-    padding: 8px 16px; 
+.nav-logo {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.nav-logo img {
+    height: 44px;
+    width: auto;
+    display: block;
+}
+.nav-search {
+    flex: 1;
+    max-width: 560px;
+    margin: 0 auto;
+}
+.nav-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 16px;
     border-radius: 999px;
-    border: 1px solid #2a3236; 
-    background: #1c2226; 
-    color: inherit; 
+    border: 1px solid #2a3236;
+    background: #182024;
+    color: #eef1f3;
+    font-size: 14px;
 }
-.nav-right { 
-    display: flex; 
-    align-items: center; 
-    gap: 12px; 
+.nav-search .searchbar-form button {
+    background: #1e262b;
+    border-color: #2a3236;
+    color: #d7e0e5;
+    padding: 8px 14px;
+    font-size: 13px;
+}
+.nav-search .searchbar-form button:hover {
+    background: #2a3236;
+}
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
 }
 .nav-pfp { 
     width: 32px;
@@ -70,8 +94,8 @@
 }
 @media (max-width: 768px) { .sidebar { display: none; } }
 
-.feed { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 12px; }
-.feed-tabs { display: flex; gap: 8px; justify-content: center;  }
+.feed { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 12px; }
+.feed-tabs { display: flex; gap: 8px; justify-content: flex-start; margin-bottom: 4px; }
 .feed-tabs button, .feed-more { padding: 6px 14px; border: none; border-radius: 999px;
   background: #2a3236; color: #eef1f3; cursor: pointer; }
 .feed-tabs button.active { background: #d93a00; color: #fff; }
