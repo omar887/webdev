@@ -1,9 +1,10 @@
 const kafka = require("../client")
 const pool = require("../../Database_scripts/pool")
 const { getIO } = require("../../Socket/socket")
-const { COMMENT_CREATED } = require("../topics")
+const { COMMENT_CREATED, MESSAGE_SENT } = require("../topics")
 
-const consumer = kafka.consumer({ groupId: "notifications", sessionTimeout: 10000 })
+const commentConsumer = kafka.consumer({ groupId: "comment-notifications", sessionTimeout: 10000 })
+const messageConsumer = kafka.consumer({ groupId: "message-notifications", sessionTimeout: 10000 })
 
 async function handleCommentCreated(comment) {
     // reply to a comment -> notify that comment's author AND the post's author
@@ -45,20 +46,48 @@ async function notify(recipient, type, comment) {
     getIO()?.to("user:" + recipient).emit("notification", rows[0])
 }
 
-async function startNotificationsConsumer() {
-    await consumer.connect()
-    await consumer.subscribe({ topic: COMMENT_CREATED, fromBeginning: false })
+async function handleMessageSent(msg) {
+    const existing = await pool.query(
+        "SELECT 1 FROM notifications WHERE recipient_id = $1 AND type = 'message' AND message_id = $2",
+        [msg.receiverId, msg.messageId]
+    )
+    if (existing.rowCount > 0) return
 
-    await consumer.run({
+    const { rows } = await pool.query(
+        `INSERT INTO notifications (recipient_id, actor_id, type, message_id)
+         VALUES ($1, $2, 'message', $3)
+         RETURNING *`,
+        [msg.receiverId, msg.senderId, msg.messageId]
+    )
+
+    getIO()?.to("user:" + msg.receiverId).emit("notification", rows[0])
+}
+
+function parse(message) {
+    try {
+        return JSON.parse(message.value.toString())
+    } catch {
+        console.error("Skipping message that isn't JSON:", message.value.toString())
+        return null
+    }
+}
+
+async function startNotificationsConsumer() {
+    await commentConsumer.connect()
+    await commentConsumer.subscribe({ topic: COMMENT_CREATED, fromBeginning: false })
+    await commentConsumer.run({
         eachMessage: async ({ message }) => {
-            let comment
-            try {
-                comment = JSON.parse(message.value.toString())
-            } catch {
-                console.error("Skipping message that isn't JSON:", message.value.toString())
-                return
-            }
-            await handleCommentCreated(comment)
+            const event = parse(message)
+            if (event) await handleCommentCreated(event)
+        },
+    })
+
+    await messageConsumer.connect()
+    await messageConsumer.subscribe({ topic: MESSAGE_SENT, fromBeginning: true })
+    await messageConsumer.run({
+        eachMessage: async ({ message }) => {
+            const event = parse(message)
+            if (event) await handleMessageSent(event)
         },
     })
 
@@ -67,7 +96,8 @@ async function startNotificationsConsumer() {
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
     process.once(signal, async () => {
-        await consumer.disconnect().catch(() => {})
+        await commentConsumer.disconnect().catch(() => {})
+        await messageConsumer.disconnect().catch(() => {})
         process.exit(0)
     })
 }
