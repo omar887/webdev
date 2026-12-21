@@ -32,6 +32,18 @@ app.use(require("./Endpoints/Communities_Endpoints"))
 app.use(require("./Endpoints/recommend"))
 app.use(require("./Endpoints/search_endpoints"))
 
+// Teammate's /api mount from origin/frontend (same routers also served under /api).
+const apiRouter = express.Router()
+apiRouter.use("/auth", require("./Endpoints/auth"))
+apiRouter.use("/users", require("./Endpoints/users"))
+apiRouter.use("/conversations", require("./Endpoints/chat_endpoints"))
+apiRouter.use(require("./Endpoints/posts_endpoints"))
+apiRouter.use(require("./Endpoints/votes_endpoints"))
+apiRouter.use(require("./Endpoints/comment_endpoints"))
+apiRouter.use(require("./Endpoints/Communities_Endpoints"))
+apiRouter.use(require("./Endpoints/recommend"))
+app.use("/api", apiRouter)
+
 process.on("unhandledRejection", (err) => {
     console.error(err)
 })

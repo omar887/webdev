@@ -151,7 +151,7 @@ export default function CommunitiesPage() {
 
       <div className="comm-list">
         {communities.map((c) => (
-          <Link key={c.id} to={`/r/${encodeURIComponent(c.name)}`} className="comm-card">
+          <Link key={c.id} to={`/r/${c.name}`} className="comm-card">
             <strong>r/{c.name}</strong>
             {c.description && <p>{c.description}</p>}
             <span>{c.member_count ?? 0} members</span>
