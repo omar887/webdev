@@ -1,5 +1,8 @@
 import axios from 'axios'
-const base = "http://localhost:3000/"
+let base = "http://localhost:3000/"
+if (import.meta.env.VITE_API_URL) {
+    base = import.meta.env.VITE_API_URL
+}
 const api = axios.create({baseURL:base, withCredentials:true})
 function okay(success){
     return success
@@ -7,7 +10,7 @@ function okay(success){
 async function notokay(failure){
     if(failure.response?.data?.error=="expired" ){
         try{
-            await api.post('/api/refreshtoken')
+            await api.post('/api/auth/refresh')
             return api(failure.config)
         }
         catch(errrefresh){
