@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "./api/axios";
-import { socket, connectSocket, disconnectSocket } from "./api/socket";
+import { socket, connectSocket } from "./api/socket";
 import "./Chat.css";
 
 // add message only if it is not already in the list
@@ -11,6 +11,43 @@ function addIfNew(list, msg) {
         }
     }
     return list.concat(msg);
+}
+
+// prepend older messages without duplicates
+function prependIfNew(older, current) {
+    const ids = {};
+    for (let i = 0; i < current.length; i++) {
+        ids[String(current[i].id)] = true;
+    }
+    const fresh = [];
+    for (let i = 0; i < older.length; i++) {
+        if (!ids[String(older[i].id)]) {
+            fresh.push(older[i]);
+        }
+    }
+    return fresh.concat(current);
+}
+
+// update preview and move chat to the top of the sidebar
+function updatePreview(list, peerId, msg, unread) {
+    let found = null;
+    const rest = [];
+    for (let i = 0; i < list.length; i++) {
+        if (String(list[i].id) === String(peerId)) {
+            found = {
+                ...list[i],
+                lastMessage: msg.body,
+                lastMessageAt: msg.createdAt,
+                hasUnread: unread,
+            };
+        } else {
+            rest.push(list[i]);
+        }
+    }
+    if (!found) {
+        return null;
+    }
+    return [found].concat(rest);
 }
 
 export default function Chat() {
@@ -26,7 +63,12 @@ export default function Chat() {
     const [sending, setSending] = useState(false);
 
     const bottomRef = useRef(null);
+    const chatsRef = useRef([]);
     const activeId = activeChat ? activeChat.id : null;
+
+    useEffect(function () {
+        chatsRef.current = conversations;
+    }, [conversations]);
 
     async function loadConversations() {
         try {
@@ -36,6 +78,20 @@ export default function Chat() {
             console.error(err);
             setError("Failed to load chats");
         }
+    }
+
+    function markLocalRead(peerId) {
+        setConversations(function (prev) {
+            const next = [];
+            for (let i = 0; i < prev.length; i++) {
+                if (String(prev[i].id) === String(peerId)) {
+                    next.push({ ...prev[i], hasUnread: false });
+                } else {
+                    next.push(prev[i]);
+                }
+            }
+            return next;
+        });
     }
 
     async function openConversation(chatObj) {
@@ -51,7 +107,7 @@ export default function Chat() {
 
             if (res.data.messages.length > 0) {
                 await api.post("/conversations/" + chatObj.id + "/read");
-                loadConversations();
+                markLocalRead(chatObj.id);
             }
         } catch (err) {
             console.error(err);
@@ -74,10 +130,6 @@ export default function Chat() {
             .finally(function () {
                 setLoading(false);
             });
-
-        return function () {
-            disconnectSocket();
-        };
     }, []);
 
     // listen to live socket events
@@ -107,24 +159,36 @@ export default function Chat() {
 
             async function onNewMessage(msg) {
                 let peerId = msg.senderId;
-                if (String(msg.senderId) === String(me.id)) {
+                const isMine = String(msg.senderId) === String(me.id);
+                if (isMine) {
                     peerId = msg.receiverId;
                 }
 
-                if (activeId && String(peerId) === String(activeId)) {
+                const isOpen = activeId && String(peerId) === String(activeId);
+                if (isOpen) {
                     setMessages(function (prev) {
                         return addIfNew(prev, msg);
                     });
 
-                    if (String(msg.senderId) !== String(me.id)) {
+                    if (!isMine) {
                         await api.post("/conversations/" + peerId + "/read").catch(function () { });
                     }
                 }
-                loadConversations();
+
+                const updated = updatePreview(chatsRef.current, peerId, msg, !isOpen && !isMine);
+                if (updated) {
+                    setConversations(updated);
+                } else {
+                    loadConversations();
+                }
             }
 
-            function onConversationRead() {
-                loadConversations();
+            function onConversationRead(data) {
+                if (data && data.peerId) {
+                    markLocalRead(data.peerId);
+                } else {
+                    loadConversations();
+                }
             }
 
             socket.on("connect", onConnect);
@@ -197,7 +261,7 @@ export default function Chat() {
                 params: { beforeId: messages[0].id },
             });
             setMessages(function (prev) {
-                return res.data.messages.concat(prev);
+                return prependIfNew(res.data.messages, prev);
             });
             setHasMore(res.data.hasMore);
         } catch (err) {
@@ -219,11 +283,15 @@ export default function Chat() {
             const res = await api.post("/conversations/" + activeId + "/messages", {
                 body: body,
             });
+            const saved = res.data.message;
             setText("");
             setMessages(function (prev) {
-                return addIfNew(prev, res.data.message);
+                return addIfNew(prev, saved);
             });
-            loadConversations();
+            const updated = updatePreview(chatsRef.current, activeId, saved, false);
+            if (updated) {
+                setConversations(updated);
+            }
         } catch (err) {
             console.error(err);
             setError("Failed to send message");

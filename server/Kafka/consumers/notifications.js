@@ -90,7 +90,7 @@ async function startNotificationsConsumer() {
     })
 
     await messageConsumer.connect()
-    await messageConsumer.subscribe({ topic: MESSAGE_SENT, fromBeginning: true })
+    await messageConsumer.subscribe({ topic: MESSAGE_SENT, fromBeginning: false })
     await messageConsumer.run({
         eachMessage: async ({ message }) => {
             const event = parse(message)

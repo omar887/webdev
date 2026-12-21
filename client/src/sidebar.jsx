@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import api from "./api/axios";
 import Avatar from "./components/Avatar";
 import { HomeFillIcon, PopularIcon, CommunitiesIcon, SearchIcon, ChatIcon, CommunityFillIcon } from "./RedditIcons";
 
 export default function Sidebar() {
   const [mine, setMine] = useState([]);
-  const location = useLocation();
 
   useEffect(() => {
     api.get("/users/me/communities")
       .then((r) => setMine(r.data.communities))
       .catch(() => setMine([]));
-  }, [location.pathname]);
+  }, []);
 
   return (
     <aside className="sidebar">

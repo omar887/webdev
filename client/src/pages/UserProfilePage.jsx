@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
+import { disconnectSocket } from "../api/socket";
 import readImage from "../api/readImage";
 import Post from "../Posts";
 import Avatar from "../components/Avatar";
@@ -100,6 +101,7 @@ export default function UserProfilePage() {
   async function handleLogout() {
     try {
       await api.post("/auth/logout");
+      disconnectSocket();
       window.location.href = "/";
     } catch {
       setStatusMsg("Could not log out.");

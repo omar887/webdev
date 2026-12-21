@@ -31,14 +31,16 @@ export default function CommunitiesPage() {
     if (!name) return;
 
     async function loadCommunity() {
-      const res = await api.get(`/communities/${name}`);
-      setCommunity(res.data.community);
+      const [commRes, meRes, mineRes] = await Promise.all([
+        api.get(`/communities/${name}`),
+        api.get("/auth/me").catch(() => null),
+        api.get("/users/me/communities").catch(() => null),
+      ]);
+      setCommunity(commRes.data.community);
+      setMe(meRes ? meRes.data.user : null);
 
-      const meRes = await api.get("/auth/me");
-      setMe(meRes.data.user);
-
-      const mine = await api.get("/users/me/communities");
-      const isMember = mine.data.communities.some((c) => c.id === res.data.community.id);
+      const myList = mineRes ? mineRes.data.communities : [];
+      const isMember = myList.some((c) => c.id === commRes.data.community.id);
       setJoined(isMember);
     }
 

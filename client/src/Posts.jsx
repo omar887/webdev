@@ -20,9 +20,13 @@ function Post(props) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    await navigator.clipboard.writeText(`${window.location.origin}/posts/${post_id}/comments`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/posts/${post_id}/comments`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
   }
 
   return (

@@ -6,9 +6,8 @@ const leaderboard = require("../Cashe/leaderboards.js");
 const votes = require("../Database_scripts/votes_scripts");
 const isimageurl = require("./imageurl");
 const router = express.Router();
-router.use(express.json());
 
-router.get("/posts/:postid" ,verifytoken, async (req , res) => {
+router.get("/posts/:postid", verifytoken.optional, async (req, res) => {
     try{
         const post = await scripts.getPost(req.params.postid);
         
@@ -93,12 +92,14 @@ router.delete("/posts/:postid" , verifytoken, async (req , res) => {
         
         const post_id = req.params.postid
 
-        const OwnerID = await scripts.getOwnerId(post_id);
-        if (OwnerID === null) {
+        const access = await scripts.getPostAccess(post_id);
+        if (!access) {
             return res.status(404).json({ error: "Post not found" });
         }
 
-        if (String(OwnerID) !== String(req.user.id)) {
+        const isOwner = String(access.user_id) === String(req.user.id);
+        const isMod = String(access.creator) === String(req.user.id);
+        if (!isOwner && !isMod) {
             return res.status(403).json({ error: "You can only delete your own posts" });
         }
         
@@ -115,7 +116,7 @@ router.delete("/posts/:postid" , verifytoken, async (req , res) => {
     }
 }); // delete a post yes
 
-router.get("/posts", verifytoken , async (req, res) => {
+router.get("/posts", verifytoken.optional, async (req, res) => {
   try {
 
     const inpLimit = parseInt(req.query.limit);
@@ -123,10 +124,10 @@ router.get("/posts", verifytoken , async (req, res) => {
 
     const sort = req.query.sort === "top" ? "top" : "hot";
     const offset = Math.max(Number.isNaN(inpOffset) ? 0 : inpOffset, 0);
-    const limit = Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1) ;
+    const limit = Math.min(Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1), 50);
 
     const { ids, hasMore } = await leaderboard.getPostIds(sort, null, offset, limit);
-    const posts = (await Promise.all(ids.map((id) => scripts.getPost(id)))).filter(Boolean);
+    const posts = await scripts.getPosts(ids);
 
     let myVotes = {};
     if (req.user && ids.length > 0) {
