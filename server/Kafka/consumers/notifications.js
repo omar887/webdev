@@ -53,6 +53,13 @@ async function handleMessageSent(msg) {
     )
     if (existing.rowCount > 0) return
 
+    const grouped = await pool.query(
+        `UPDATE notifications SET created_at = now(), message_id = $3
+         WHERE recipient_id = $1 AND actor_id = $2 AND type = 'message' AND is_read = false`,
+        [msg.receiverId, msg.senderId, msg.messageId]
+    )
+    if (grouped.rowCount > 0) return
+
     const { rows } = await pool.query(
         `INSERT INTO notifications (recipient_id, actor_id, type, message_id)
          VALUES ($1, $2, 'message', $3)

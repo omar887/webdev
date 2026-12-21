@@ -15,7 +15,8 @@ function Notification({ notification, onClick }) {
         text = `${who} mentioned you`;
         if (notification.post_id) link = `/posts/${notification.post_id}/comments`;
     } else if (notification.type === "message") {
-        text = `${who} sent you a message`;
+        const count = notification.message_count;
+        text = count > 1 ? `${who} sent you ${count} messages` : `${who} sent you a message`;
         link = "/chat";
     }
 

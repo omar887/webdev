@@ -16,9 +16,21 @@
     border-radius: 16px;
 }
 
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
 .notification-list h2 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 16px;
+}
+
+.notification-header button {
+    padding: 4px 10px;
+    font-size: 12px;
 }
 
 .notification {
@@ -42,6 +54,15 @@
 .notification-time {
     font-size: 12px;
     color: #8ba2ad;
+}
+
+.notification-list .notification-toggle {
+    margin-top: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: #8ba2ad;
+    background: none;
+    border: none;
 }
 
 .notification-empty {

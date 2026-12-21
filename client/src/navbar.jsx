@@ -57,7 +57,7 @@ export default function Navbar() {
           <Link to="/communities">Communities</Link>
           <Link to="/chat">Chat</Link>
           {me && (
-            <button type="button" onClick={() => { setShowNotifications((s) => !s); setUnread(0); }}>
+            <button type="button" onClick={() => setShowNotifications((s) => !s)}>
               Notifications{unread > 0 && ` (${unread})`}
             </button>
           )}
@@ -78,7 +78,7 @@ export default function Navbar() {
         </div>
       </header>
 
-      {showNotifications && <NotificationList onClose={() => setShowNotifications(false)} />}
+      {showNotifications && <NotificationList onClose={() => setShowNotifications(false)} onRead={() => setUnread((u) => Math.max(0, u - 1))} onReadAll={() => setUnread(0)} />}
 
       {showLogin && (
         <LogIn
