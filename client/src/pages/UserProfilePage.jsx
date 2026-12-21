@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
+import checkImage from "../api/checkImage";
 import Post from "../Posts";
 import Avatar from "../components/Avatar";
 
@@ -76,6 +77,14 @@ export default function UserProfilePage() {
   async function handleSaveProfile(e) {
     e.preventDefault();
     setStatusMsg("");
+    if (avatarUrl && !(await checkImage(avatarUrl))) {
+      setStatusMsg("The avatar link is not an image.");
+      return;
+    }
+    if (bannerUrl && !(await checkImage(bannerUrl))) {
+      setStatusMsg("The banner link is not an image.");
+      return;
+    }
     try {
       await api.patch("/users/me/avatar", { avatarUrl });
       await api.patch("/users/me/banner", { bannerUrl });
@@ -230,11 +239,11 @@ export default function UserProfilePage() {
             </label>
             <label>
               Avatar URL
-              <input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://....png" />
+              <input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
             </label>
             <label>
               Banner URL
-              <input type="url" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://....jpg" />
+              <input type="url" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." />
             </label>
             <button type="submit" className="nav-login-btn">Save</button>
           </form>

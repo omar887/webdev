@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import checkImage from "../api/checkImage";
 
 export default function SubmitPage() {
   const [communities, setCommunities] = useState([]);
@@ -15,6 +16,10 @@ export default function SubmitPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    if (form.image_url && !(await checkImage(form.image_url))) {
+      setError("That link is not an image.");
+      return;
+    }
     try {
       const res = await api.post("/posts", { ...form, image_url: form.image_url || null });
       navigate(`/posts/${res.data.id}/comments`);
@@ -54,7 +59,7 @@ export default function SubmitPage() {
         />
         <input
           type="url"
-          placeholder="Image URL (png, jpg, gif, webp)"
+          placeholder="Image URL"
           value={form.image_url}
           onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
         />

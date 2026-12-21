@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getCommunityFeed, getNewCommunityFeed } from "../api/axios";
 import Post from "../Posts";
 import Avatar from "../components/Avatar";
+import checkImage from "../api/checkImage";
 
 const PAGE = 25;
 
@@ -70,6 +71,10 @@ export default function CommunitiesPage() {
 
   async function saveCommunity(e) {
     e.preventDefault();
+    if (communityForm.image && !(await checkImage(communityForm.image))) {
+      setError("The icon link is not an image.");
+      return;
+    }
     try {
       const res = await api.patch(`/communities/${community.id}`, {
         title: communityForm.title,

@@ -4,6 +4,7 @@ import CommentList from './CommentList';
 import Post from './Posts';
 import PostAI from './PostAI';
 import api from './api/axios'
+import checkImage from './api/checkImage'
 
 function buildCommentTree(flat) {
     const map = {};
@@ -51,6 +52,10 @@ function PostDetails({ postId }) {
   async function saveEdit(event) {
     event.preventDefault();
     setEditError("");
+    if (editForm.image_url && !(await checkImage(editForm.image_url))) {
+      setEditError("That link is not an image.");
+      return;
+    }
     try {
       await api.patch(`/posts/${postId}`, {
         title: editForm.title,
@@ -177,7 +182,7 @@ function PostDetails({ postId }) {
           />
           <input
             type="url"
-            placeholder="Image URL (png, jpg, gif, webp)"
+            placeholder="Image URL"
             value={editForm.image_url}
             onChange={event => setEditForm(f => ({ ...f, image_url: event.target.value }))}
           />
