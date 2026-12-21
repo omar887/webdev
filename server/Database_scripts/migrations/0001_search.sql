@@ -94,10 +94,27 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT c.name::text, c.is_nsfw, c.visibility, u.username::text
+    -- Fast path for score/vote/comment_count updates: skip recomputing tsv.
+    IF TG_OP = 'UPDATE'
+       AND OLD.title IS NOT DISTINCT FROM NEW.title
+       AND OLD.body IS NOT DISTINCT FROM NEW.body
+       AND OLD.url IS NOT DISTINCT FROM NEW.url
+       AND OLD.community_id IS NOT DISTINCT FROM NEW.community_id
+       AND OLD.user_id IS NOT DISTINCT FROM NEW.user_id THEN
+        UPDATE search_documents
+           SET score         = NEW.score,
+               comment_count = NEW.comment_count,
+               hot_score     = coalesce(NEW.hot_score, search_reddit_hot(NEW.score, NEW.created_at))
+         WHERE doc_type = 'post' AND doc_id = NEW.id::text;
+        IF FOUND THEN
+            RETURN NULL;
+        END IF;
+    END IF;
+
+    SELECT c.name::text, c.is_nsfw, c.visibility, coalesce(u.username::text, '[deleted]')
       INTO v_community_name, v_is_nsfw, v_visibility, v_author_name
       FROM community c
-      JOIN users u ON u.id = NEW.user_id
+      LEFT JOIN users u ON u.id = NEW.user_id
      WHERE c.id = NEW.community_id;
 
     IF NOT FOUND OR v_visibility <> 'public' THEN
@@ -162,11 +179,26 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT p.community_id, c.name::text, c.is_nsfw, c.visibility, u.username::text
+    -- Fast path for comment score updates: skip recomputing tsv.
+    IF TG_OP = 'UPDATE'
+       AND OLD.deleted_at IS NULL
+       AND OLD.body IS NOT DISTINCT FROM NEW.body
+       AND OLD.post_id IS NOT DISTINCT FROM NEW.post_id
+       AND OLD.user_id IS NOT DISTINCT FROM NEW.user_id THEN
+        UPDATE search_documents
+           SET score     = NEW.score,
+               hot_score = search_reddit_hot(NEW.score, NEW.created_at)
+         WHERE doc_type = 'comment' AND doc_id = NEW.id::text;
+        IF FOUND THEN
+            RETURN NULL;
+        END IF;
+    END IF;
+
+    SELECT p.community_id, c.name::text, c.is_nsfw, c.visibility, coalesce(u.username::text, '[deleted]')
       INTO v_community_id, v_community_name, v_is_nsfw, v_visibility, v_author_name
       FROM posts p
       JOIN community c ON c.id = p.community_id
-      JOIN users u ON u.id = NEW.user_id
+      LEFT JOIN users u ON u.id = NEW.user_id
      WHERE p.id = NEW.post_id;
 
     IF NOT FOUND OR v_visibility <> 'public' THEN
@@ -223,7 +255,9 @@ BEGIN
     ) VALUES (
         'community', NEW.id::text, NULL, NEW.id, NEW.name::text, NEW.creator, NULL,
         NEW.name::text, NEW.title || ' ' || coalesce(NEW.description, ''), NULL,
-        search_tsv(NEW.name::text || ' ' || NEW.title, NEW.name::text, NEW.description),
+        setweight(to_tsvector('simple', coalesce(NEW.name::text, '')), 'A')
+            || setweight(to_tsvector('english', coalesce(NEW.title, '')), 'A')
+            || setweight(to_tsvector('english', coalesce(NEW.description, '')), 'C'),
         NEW.member_count, 0, 0, NEW.created_at, coalesce(NEW.is_nsfw, false)
     )
     ON CONFLICT (doc_type, doc_id) DO UPDATE SET
@@ -241,14 +275,14 @@ BEGIN
             doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
             title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
         )
-        SELECT 'post', p.id::text, NULL, p.community_id, NEW.name::text, p.user_id, u.username::text,
+        SELECT 'post', p.id::text, NULL, p.community_id, NEW.name::text, p.user_id, coalesce(u.username::text, '[deleted]'),
                p.title, p.body, p.url,
                search_tsv(p.title, NEW.name::text, coalesce(p.body, '') || ' ' || coalesce(p.url, '')),
                p.score, p.comment_count,
                coalesce(p.hot_score, search_reddit_hot(p.score, p.created_at)),
                p.created_at, coalesce(NEW.is_nsfw, false)
           FROM posts p
-          JOIN users u ON u.id = p.user_id
+          LEFT JOIN users u ON u.id = p.user_id
          WHERE p.community_id = NEW.id
         ON CONFLICT (doc_type, doc_id) DO UPDATE SET
             community_name = EXCLUDED.community_name,
@@ -268,13 +302,13 @@ BEGIN
             title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
         )
         SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, NEW.name::text, cm.user_id,
-               u.username::text, NULL, cm.body, NULL,
+               coalesce(u.username::text, '[deleted]'), NULL, cm.body, NULL,
                search_tsv('', NEW.name::text, cm.body),
                cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
                coalesce(NEW.is_nsfw, false)
           FROM comments cm
           JOIN posts p ON p.id = cm.post_id
-          JOIN users u ON u.id = cm.user_id
+          LEFT JOIN users u ON u.id = cm.user_id
          WHERE p.community_id = NEW.id
            AND cm.deleted_at IS NULL
         ON CONFLICT (doc_type, doc_id) DO UPDATE SET
@@ -323,7 +357,7 @@ BEGIN
     ) VALUES (
         'user', NEW.id::text, NULL, NULL, NULL, NEW.id, NEW.username::text,
         NEW.username::text, NULL, NULL,
-        setweight(to_tsvector('english', coalesce(NEW.username::text, '')), 'A'),
+        setweight(to_tsvector('simple', coalesce(NEW.username::text, '')), 'A'),
         NEW.karma, 0, 0, NEW.created_at, false
     )
     ON CONFLICT (doc_type, doc_id) DO UPDATE SET
@@ -362,7 +396,7 @@ BEGIN
         doc_type, doc_id, post_id, community_id, community_name, author_id, author_name,
         title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     )
-    SELECT 'post', p.id::text, NULL, p.community_id, c.name::text, p.user_id, u.username::text,
+    SELECT 'post', p.id::text, NULL, p.community_id, c.name::text, p.user_id, coalesce(u.username::text, '[deleted]'),
            p.title, p.body, p.url,
            search_tsv(p.title, c.name::text, coalesce(p.body, '') || ' ' || coalesce(p.url, '')),
            p.score, p.comment_count,
@@ -370,7 +404,7 @@ BEGIN
            p.created_at, coalesce(c.is_nsfw, false)
       FROM posts p
       JOIN community c ON c.id = p.community_id
-      JOIN users u ON u.id = p.user_id
+      LEFT JOIN users u ON u.id = p.user_id
      WHERE c.visibility = 'public';
 
     INSERT INTO search_documents (
@@ -378,14 +412,14 @@ BEGIN
         title, body, url, tsv, score, comment_count, hot_score, created_at, is_nsfw
     )
     SELECT 'comment', cm.id::text, cm.post_id::text, p.community_id, c.name::text, cm.user_id,
-           u.username::text, NULL, cm.body, NULL,
+           coalesce(u.username::text, '[deleted]'), NULL, cm.body, NULL,
            search_tsv('', c.name::text, cm.body),
            cm.score, 0, search_reddit_hot(cm.score, cm.created_at), cm.created_at,
            coalesce(c.is_nsfw, false)
       FROM comments cm
       JOIN posts p ON p.id = cm.post_id
       JOIN community c ON c.id = p.community_id
-      JOIN users u ON u.id = cm.user_id
+      LEFT JOIN users u ON u.id = cm.user_id
      WHERE cm.deleted_at IS NULL
        AND c.visibility = 'public';
 
@@ -395,7 +429,9 @@ BEGIN
     )
     SELECT 'community', c.id::text, NULL, c.id, c.name::text, c.creator, NULL,
            c.name::text, c.title || ' ' || coalesce(c.description, ''), NULL,
-           search_tsv(c.name::text || ' ' || c.title, c.name::text, c.description),
+           setweight(to_tsvector('simple', coalesce(c.name::text, '')), 'A')
+               || setweight(to_tsvector('english', coalesce(c.title, '')), 'A')
+               || setweight(to_tsvector('english', coalesce(c.description, '')), 'C'),
            c.member_count, 0, 0, c.created_at, coalesce(c.is_nsfw, false)
       FROM community c
      WHERE c.visibility = 'public';
@@ -406,7 +442,7 @@ BEGIN
     )
     SELECT 'user', u.id::text, NULL, NULL, NULL, u.id, u.username::text,
            u.username::text, NULL, NULL,
-           setweight(to_tsvector('english', coalesce(u.username::text, '')), 'A'),
+           setweight(to_tsvector('simple', coalesce(u.username::text, '')), 'A'),
            u.karma, 0, 0, u.created_at, false
       FROM users u;
 

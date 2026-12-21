@@ -52,7 +52,7 @@ function buildSearchSql({ ranker, relaxed, hasText, sort }) {
     : baseRankExpr;
 
   const matchExpr = hasText
-    ? `(d.tsv @@ q.tsq OR (d.doc_type IN ('user', 'community') AND d.title IS NOT NULL AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)))`
+    ? `(d.tsv @@ q.tsq OR (d.doc_type IN ('user', 'community') AND (d.tsv @@ websearch_to_tsquery('simple', $1) OR (d.title IS NOT NULL AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)))))`
     : "TRUE";
 
   const retrievalOrder =
