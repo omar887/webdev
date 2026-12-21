@@ -13,14 +13,6 @@ const TYPES = [
   { value: 'all', label: 'All' },
 ]
 
-const SORTS = [
-  { value: 'relevance', label: 'Relevance' },
-  { value: 'hot', label: 'Hot' },
-  { value: 'top', label: 'Top' },
-  { value: 'new', label: 'New' },
-  { value: 'comments', label: 'Comments' },
-]
-
 const TIMEFRAMES = [
   { value: 'all', label: 'All time' },
   { value: 'hour', label: 'Past hour' },
@@ -50,7 +42,6 @@ export default function SearchPage() {
 
   const q = params.get('q') ?? ''
   const type = params.get('type') ?? 'posts'
-  const sort = params.get('sort') ?? 'relevance'
   const frame = params.get('t') ?? 'all'
   const community = params.get('community') ?? ''
 
@@ -62,13 +53,12 @@ export default function SearchPage() {
   }
 
   const search = useInfiniteQuery({
-    queryKey: ['search', q, type, sort, frame, community],
+    queryKey: ['search', q, type, frame, community],
     queryFn: ({ pageParam, signal }) =>
       searchPosts(
         {
           q,
           type,
-          sort,
           t: frame,
           mode: 'hybrid',
           community: community || undefined,
@@ -103,17 +93,6 @@ export default function SearchPage() {
 
         <div className="control-row">
           <label>
-            Sort
-            <select value={sort} onChange={(event) => writeParams('sort', event.target.value, 'relevance')}>
-              {SORTS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
             Time
             <select value={frame} onChange={(event) => writeParams('t', event.target.value, 'all')}>
               {TIMEFRAMES.map((item) => (
@@ -133,7 +112,7 @@ export default function SearchPage() {
       {search.isError && <p className="search-error">{search.error.message}</p>}
 
       {search.isSuccess && results.length === 0 && (
-        <p className="search-hint">No results for “{q}”. Try fewer words or another sort.</p>
+        <p className="search-hint">No results for “{q}”. Try fewer words.</p>
       )}
 
       <div className="feed">
