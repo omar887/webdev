@@ -89,6 +89,15 @@ export default function UserProfilePage() {
     }
   }
 
+  async function handleLogout() {
+    try {
+      await api.post("/auth/logout");
+      window.location.href = "/";
+    } catch {
+      setStatusMsg("Could not log out.");
+    }
+  }
+
   if (loading) return <p className="feed-msg">Loading profile...</p>;
   if (error) return <p className="feed-msg">{error}</p>;
   if (!profile) return null;
@@ -181,9 +190,14 @@ export default function UserProfilePage() {
         <h2>{profile.username}</h2>
         <div className="profile-actions">
           {isMe ? (
-            <button type="button" className="feed-more" onClick={() => setEditing((v) => !v)}>
-              {editing ? "Cancel" : "Edit profile"}
-            </button>
+            <>
+              <button type="button" className="feed-more" onClick={() => setEditing((v) => !v)}>
+                {editing ? "Cancel" : "Edit profile"}
+              </button>
+              <button type="button" className="feed-more" onClick={handleLogout}>
+                Log out
+              </button>
+            </>
           ) : (
             <button type="button" className="feed-more" onClick={handleStartChat}>
               Start Chat
