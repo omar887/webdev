@@ -14,6 +14,7 @@ async function buildComment(row){
     cur.id = row.id
     // deleted comments stay in the list so their replies keep a parent
     cur.username = deleted ? "[deleted]" : user.username
+    cur.avatar_url = user.avatar_url
     cur.body = deleted ? "[deleted]" : row.body
     cur.created_at = row.created_at
     cur.upvotes = row.score

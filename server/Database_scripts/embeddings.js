@@ -27,8 +27,14 @@ async function searchpostsbyvector(vector, limit) {
 }
 async function getforyouposts(userid, limit = 15) {
     const result = await pool.query(
-        `select p.* from post_embeddings e 
-        join posts p on p.id = e.post_id 
+        `select p.id, u.username, u.avatar_url AS user_pfp,
+                p.title, p.body, p.url AS media, p.created_at,
+                p.score AS votes, p.comment_count AS comments_number,
+                c.name AS community_name
+        from post_embeddings e
+        join posts p on p.id = e.post_id
+        join users u on u.id = p.user_id
+        join community c on c.id = p.community_id
         where e.post_id not in (select post_id from user_interaction_posts where user_id = $1) 
         order by e.embedding <=> (select avg(e2.embedding) from user_interaction_posts u 
         join post_embeddings e2 on e2.post_id = u.post_id where u.user_id = $1 and u.voted = 1) limit $2`,

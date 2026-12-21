@@ -1,4 +1,4 @@
-import placeholder from './assets/mariplush.jpg'
+import { useState } from 'react'
 import upvote from './assets/reddit-upvote-light.png'
 import upvoteFill from './assets/reddit-upvote.png'
 import downvote from './assets/reddit-downvote-light.png'
@@ -19,11 +19,25 @@ function timeAgo(dateString) {
     return `${Math.floor(months / 12)}y ago`;
 }
 
-export default function Comment({ comment, onVote }){
+export default function Comment({ comment, onVote, onReply }){
+    const [replying, setReplying] = useState(false)
+    const [reply, setReply] = useState("")
+
+    async function submitReply(event) {
+        event.preventDefault()
+        await onReply(comment.id, reply)
+        setReply("")
+        setReplying(false)
+    }
+
     return (
         <li className="comment">
             <div className="left">
-                <img src={placeholder} alt="avatar"></img>
+                {comment.avatar_url ? (
+                    <img src={comment.avatar_url} alt="avatar"></img>
+                ) : (
+                    <span className="pfp-fallback">{comment.username[0]?.toUpperCase()}</span>
+                )}
             </div>
             <div className="main">
                 <div className="header">
@@ -44,15 +58,21 @@ export default function Comment({ comment, onVote }){
                         </button>
                     </div>
                     <div className='small-panel'>
-                        <button>
+                        <button onClick={() => setReplying(!replying)}>
                             <img src={downvote} className="normal"/>
                             <img src={downvoteFill} className="hover"/>
                         </button>
                         <p className='reply-label'>Reply</p>
                     </div>
                 </div>
+                {replying && (
+                    <form className="comment-form" onSubmit={submitReply}>
+                        <textarea rows={2} value={reply} onChange={event => setReply(event.target.value)} />
+                        <button disabled={!reply.trim()}>Reply</button>
+                    </form>
+                )}
                 {comment.replies.length > 0 && (
-                    <CommentList comments={comment.replies} onVote={onVote} />
+                    <CommentList comments={comment.replies} onVote={onVote} onReply={onReply} />
                 )}
             </div>
         </li>

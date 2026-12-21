@@ -19,6 +19,33 @@ export default function CommunitiesPage() {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", title: "", description: "" });
   const [showCreate, setShowCreate] = useState(false);
+  const [community, setCommunity] = useState(null);
+  const [joined, setJoined] = useState(false);
+
+  useEffect(() => {
+    if (!name) return;
+    api
+      .get(`/communities/${name}`)
+      .then((res) => {
+        setCommunity(res.data.community);
+        return api
+          .get("/users/me/communities")
+          .then((mine) => setJoined(mine.data.communities.some((c) => c.id === res.data.community.id)));
+      })
+      .catch(() => setJoined(false));
+  }, [name]);
+
+  async function toggleJoin() {
+    try {
+      if (joined) await api.delete(`/communities/${community.id}/members/me`);
+      else await api.post(`/communities/${community.id}/members`);
+      const res = await api.get(`/communities/${community.id}`);
+      setCommunity(res.data.community);
+      setJoined(!joined);
+    } catch {
+      setError("Could not update membership.");
+    }
+  }
 
   function switchSort(next) {
     if (next === sort) return;
@@ -129,9 +156,16 @@ export default function CommunitiesPage() {
       <div className="feed">
         <div className="comm-header">
           <div>
-            <h1>r/{name}</h1>
+            <h1>{community?.title || `r/${name}`}</h1>
+            <p>r/{name} · {community?.member_count ?? 0} members</p>
+            {community?.description && <p>{community.description}</p>}
             <Link to="/communities" className="comm-back">← All communities</Link>
           </div>
+          {community && (
+            <button type="button" className="nav-login-btn" onClick={toggleJoin}>
+              {joined ? "Leave" : "Join"}
+            </button>
+          )}
         </div>
         <div className="feed-tabs">
           <button type="button" className={sort === "hot" ? "active" : ""} onClick={() => switchSort("hot")}>Hot</button>

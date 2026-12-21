@@ -180,3 +180,7 @@ ul{
         display: none;
     }
 }
+
+.comment .comment-form button {
+    width: auto;
+}

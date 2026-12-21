@@ -35,6 +35,10 @@ async function getcommentsbyauthor(user_id) {
     const result = await pool.query('select * from comments where user_id = $1 order by created_at desc',[user_id])
     return result.rows
 }
+async function getjoinedcommunities(user_id) {
+    const result = await pool.query('select c.* from community_members m join community c on c.id = m.community_id where m.user_id = $1 order by c.name',[user_id])
+    return result.rows
+}
 module.exports = {
     createuser,
     finduserbyemail,
@@ -44,5 +48,6 @@ module.exports = {
     updateavatar,
     updatebanner,
     getpostsbyauthor,
-    getcommentsbyauthor
+    getcommentsbyauthor,
+    getjoinedcommunities
 }

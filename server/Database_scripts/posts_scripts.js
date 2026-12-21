@@ -4,9 +4,11 @@ async function getById(post_id) {
     const { rows } = await pool.query(
         `SELECT p.id,u.username, u.avatar_url AS user_pfp,
                 p.title, p.body, p.url AS media, p.created_at,
-                p.score AS votes, p.comment_count AS comments_number,community_id
+                p.score AS votes, p.comment_count AS comments_number,community_id,
+                c.name AS community_name
          FROM posts p
          JOIN users u ON u.id = p.user_id
+         JOIN community c ON c.id = p.community_id
          WHERE p.id = $1`,
         [post_id]
     );

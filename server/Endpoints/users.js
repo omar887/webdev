@@ -49,6 +49,11 @@ router.patch("/me/banner", verifytoken, async (req, res) => {
     res.json({ user: publicu(user) })
 })
 
+router.get("/me/communities", verifytoken, async (req, res) => {
+    const communities = await users.getjoinedcommunities(req.user.id)
+    res.json({ communities })
+})
+
 router.get("/:username", async (req, res) => {
     const user = await users.finduserbyusername(req.params.username)
     if (!user) {

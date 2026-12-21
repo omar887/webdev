@@ -18,7 +18,9 @@ router.get("/communities", verifytoken, async (req, res) => {
 // Get a specific community
 router.get("/communities/:id", verifytoken, async (req, res) => {
     try {const id = req.params.id;
-        const community = await scripts.getCommunityById(id, req.user.id);
+        const community = /^\d+$/.test(id)
+            ? await scripts.getCommunityById(id, req.user.id)
+            : await scripts.getCommunityByName(id, req.user.id);
         if (!community) {
             return res.status(404).json({ error: "Community not found" });
         }

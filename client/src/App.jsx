@@ -9,6 +9,7 @@ import SearchPage from "./pages/SearchPage";
 import CommunitiesPage from "./pages/CommunitiesPage";
 import UserProfilePage from "./pages/UserProfilePage";
 import PostComments from "./CommentMain";
+import SubmitPage from "./pages/SubmitPage";
 import Chat from "./Chat";
 import LogIn from "./LogIn";
 import SignUp from "./SignUp";
@@ -27,6 +28,7 @@ function App() {
         <Route path="/r/:name" element={<CommunitiesPage />} />
         <Route path="/u/:username" element={<UserProfilePage />} />
         <Route path="/posts/:postId/comments" element={<PostComments />} />
+        <Route path="/submit" element={<SubmitPage />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -102,6 +102,12 @@ function PostDetails({ postId }) {
     }
   }
 
+  async function submitReply(parent_id, body) {
+    await api.post(`/posts/${postId}/comments`, { body, parent_id });
+    const refreshed = await api.get(`/posts/${postId}/comments`);
+    setComments(refreshed.data);
+  }
+
   if (postError) return <p role="alert" className="feed-msg">{postError}</p>;
   if (!post) return <p className="feed-msg">Loading post...</p>;
 
@@ -124,7 +130,7 @@ function PostDetails({ postId }) {
       </form>
       {commentError && <p role="alert">{commentError}</p>}
       {!comments && !commentError && <p className="feed-msg">Loading comments...</p>}
-      {comments && <CommentList comments={buildCommentTree(comments)} onVote={onVote} />}
+      {comments && <CommentList comments={buildCommentTree(comments)} onVote={onVote} onReply={submitReply} />}
       {similar.length > 0 && (
         <section className="comm-list" aria-label="Similar posts">
           <h3>Similar posts</h3>

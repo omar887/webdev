@@ -37,11 +37,12 @@ function fromSearch(r) {
         community_id: r.community?.id ?? null,
         votes: r.score ?? 0,
         comments_number: r.comment_count ?? 0,
+        media: r.url,
         created_at: r.created_at,
     }
 }
 
-async function searchFeed(sort, token, limit, community) {
+export async function searchFeed(sort, token, limit, community, t) {
     const mappedSort = sort === "top" ? "top" : sort === "new" ? "new" : "hot"
     const cursor = token?.source === "search" ? token.cursor : undefined
     const res = await api.get("/search", {
@@ -50,6 +51,7 @@ async function searchFeed(sort, token, limit, community) {
             ...(community ? { community } : {}),
             sort: mappedSort,
             nsfw: "false",
+            t,
             limit,
             ...(cursor ? { cursor } : {}),
         },

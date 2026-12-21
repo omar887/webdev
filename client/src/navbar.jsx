@@ -56,6 +56,7 @@ export default function Navbar() {
         <div className="nav-right">
           <Link to="/communities">Communities</Link>
           <Link to="/chat">Chat</Link>
+          {me && <Link to="/submit" className="nav-login-btn">Create Post</Link>}
           {me && (
             <button type="button" onClick={() => setShowNotifications((s) => !s)}>
               Notifications{unread > 0 && ` (${unread})`}
