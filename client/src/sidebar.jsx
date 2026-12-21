@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import api from "./api/axios";
+import Avatar from "./components/Avatar";
+import { HomeFillIcon, PopularIcon, CommunitiesIcon, SearchIcon, ChatIcon, CommunityFillIcon } from "./RedditIcons";
 
-// Left navigation rail linking every main page inside Layout.
 export default function Sidebar() {
   const [mine, setMine] = useState([]);
 
@@ -14,14 +15,18 @@ export default function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <NavLink to="/" end>Home</NavLink>
-      <NavLink to="/popular">Popular</NavLink>
-      <NavLink to="/communities">Communities</NavLink>
-      <NavLink to="/search">Search</NavLink>
-      <NavLink to="/chat">Chat</NavLink>
+      <NavLink to="/" end><HomeFillIcon /> Home</NavLink>
+      <NavLink to="/popular"><PopularIcon /> Popular</NavLink>
+      <NavLink to="/communities"><CommunitiesIcon /> Communities</NavLink>
+      <NavLink to="/search"><SearchIcon /> Search</NavLink>
+      <NavLink to="/chat"><ChatIcon /> Chat</NavLink>
       {mine.length > 0 && <p>My communities</p>}
       {mine.map((c) => (
-        <NavLink key={c.id} to={`/r/${c.name}`}>r/{c.name}</NavLink>
+        <NavLink key={c.id} to={`/r/${c.name}`} className="sidebar-community">
+          {c.image && <Avatar src={c.image} name={c.name} size={20} />}
+          {!c.image && <CommunityFillIcon />}
+          r/{c.name}
+        </NavLink>
       ))}
     </aside>
   );

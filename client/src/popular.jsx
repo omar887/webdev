@@ -5,7 +5,6 @@ import Post from "./Posts";
 const PAGE = 25;
 const TIMES = ["day", "week", "month", "year", "all"];
 
-// Popular feed page showing public Hot or Top (All time) posts with cursor pagination.
 export default function Popular() {
   const [sort, setSort] = useState("hot");
   const [posts, setPosts] = useState([]);
@@ -16,12 +15,15 @@ export default function Popular() {
   const [time, setTime] = useState("day");
 
   function load(token) {
-    return sort === "hot"
-      ? getFeed("hot", token, PAGE)
-      : searchFeed(sort, token, PAGE, undefined, sort === "top" ? time : "all");
+    if (sort === "hot") {
+      return getFeed("hot", token, PAGE);
+    }
+    if (sort === "top") {
+      return searchFeed("top", token, PAGE, undefined, time);
+    }
+    return searchFeed("new", token, PAGE, undefined, "all");
   }
 
-  // Switches sort tab and resets previous posts before fetching.
   function switchSort(next) {
     if (next === sort) return;
     setSort(next);
@@ -61,7 +63,6 @@ export default function Popular() {
     };
   }, [sort, time]);
 
-  // Loads the next keyset page of posts and appends them.
   async function loadMore() {
     if (!nextCursor) return;
     setLoadingMore(true);

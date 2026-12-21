@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
+import Post from "../Posts";
+import Avatar from "../components/Avatar";
 
-// Formats account creation date into a short age label like "2y" or "4mo".
 function formatAge(iso) {
   if (!iso) return "—";
   const days = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
@@ -11,7 +12,6 @@ function formatAge(iso) {
   return `${days}d`;
 }
 
-// Dark Reddit-style user profile page with Overview, Posts, Comments, Start Chat, and Edit Profile.
 export default function UserProfilePage() {
   const { username } = useParams();
   const navigate = useNavigate();
@@ -27,6 +27,7 @@ export default function UserProfilePage() {
   const [editing, setEditing] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bannerUrl, setBannerUrl] = useState("");
+  const [newUsername, setNewUsername] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export default function UserProfilePage() {
         setMe(meRes.data?.user || null);
         setAvatarUrl(user.avatar_url || "");
         setBannerUrl(user.banner_url || "");
+        setNewUsername(user.username);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -62,7 +64,6 @@ export default function UserProfilePage() {
     };
   }, [username]);
 
-  // Opens or creates a direct chat with this user and navigates to /chat.
   async function handleStartChat() {
     try {
       await api.post("/conversations", { username: profile.username });
@@ -72,20 +73,22 @@ export default function UserProfilePage() {
     }
   }
 
-  // Saves updated avatar and banner URLs for the signed-in owner.
   async function handleSaveProfile(e) {
     e.preventDefault();
     setStatusMsg("");
     try {
-      await Promise.all([
-        api.patch("/users/me/avatar", { avatarUrl }),
-        api.patch("/users/me/banner", { bannerUrl }),
-      ]);
+      await api.patch("/users/me/avatar", { avatarUrl });
+      await api.patch("/users/me/banner", { bannerUrl });
+      if (newUsername !== profile.username) {
+        await api.patch("/users/me/username", { username: newUsername });
+        window.location.href = `/u/${newUsername}`;
+        return;
+      }
       setProfile((prev) => ({ ...prev, avatar_url: avatarUrl, banner_url: bannerUrl }));
       setEditing(false);
       setStatusMsg("Profile updated.");
-    } catch {
-      setStatusMsg("Could not update profile.");
+    } catch (err) {
+      setStatusMsg(err.response?.data?.error || "Could not update profile.");
     }
   }
 
@@ -108,9 +111,13 @@ export default function UserProfilePage() {
     ...comments.map((c) => ({ ...c, _kind: "comment" })),
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const items = tab === "posts" ? posts.map((p) => ({ ...p, _kind: "post" }))
-    : tab === "comments" ? comments.map((c) => ({ ...c, _kind: "comment" }))
-    : overview;
+  let items = overview;
+  if (tab === "posts") {
+    items = posts.map((p) => ({ ...p, _kind: "post" }));
+  }
+  if (tab === "comments") {
+    items = comments.map((c) => ({ ...c, _kind: "comment" }));
+  }
 
   return (
     <div className="profile-layout">
@@ -120,13 +127,7 @@ export default function UserProfilePage() {
         )}
 
         <header className="profile-header">
-          {profile.avatar_url ? (
-            <img className="profile-avatar" src={profile.avatar_url} alt={profile.username} />
-          ) : (
-            <div className="profile-avatar profile-avatar-fallback">
-              {profile.username[0]?.toUpperCase()}
-            </div>
-          )}
+          <Avatar src={profile.avatar_url} name={profile.username} size={72} />
           <div>
             <h1>{profile.username}</h1>
             <p className="profile-handle">u/{profile.username}</p>
@@ -149,39 +150,38 @@ export default function UserProfilePage() {
           <p className="feed-msg">No {tab === "overview" ? "activity" : tab} yet.</p>
         ) : (
           <div className="profile-feed">
-            {items.map((item) => (
-              <article key={`${item._kind}:${item.id}`} className="profile-item">
-                {item._kind === "post" ? (
-                  <>
-                    <div className="profile-item-meta">
-                      <span className="pill">post</span>
-                      {item.community_name && (
-                        <Link to={`/r/${item.community_name}`}>r/{item.community_name}</Link>
-                      )}
-                      <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <Link className="profile-item-title" to={`/posts/${item.id}/comments`}>
-                      {item.title}
-                    </Link>
-                    {item.body && <p className="profile-item-body">{item.body}</p>}
-                    <p className="profile-item-stats">{item.score ?? 0} points · {item.comment_count ?? 0} comments</p>
-                  </>
-                ) : (
-                  <>
-                    <div className="profile-item-meta">
-                      <span className="pill">comment</span>
-                      <span>u/{profile.username} commented</span>
-                      <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <p className="profile-item-body">{item.body}</p>
-                    <p className="profile-item-stats">
-                      {item.score ?? 0} points ·{" "}
-                      <Link to={`/posts/${item.post_id}/comments`}>View thread</Link>
-                    </p>
-                  </>
-                )}
-              </article>
-            ))}
+            {items.map((item) => {
+              if (item._kind === "post") {
+                return (
+                  <Post
+                    key={`post:${item.id}`}
+                    id={item.id}
+                    title={item.title}
+                    body={item.body}
+                    media={item.url}
+                    username={profile.username}
+                    user_pfp={profile.avatar_url}
+                    votes={item.score}
+                    comments_number={item.comment_count}
+                    created_at={item.created_at}
+                  />
+                );
+              }
+              return (
+                <article key={`comment:${item.id}`} className="profile-item">
+                  <div className="profile-item-meta">
+                    <Avatar src={profile.avatar_url} name={profile.username} size={20} />
+                    <span>u/{profile.username} commented</span>
+                    <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <p className="profile-item-body">{item.body}</p>
+                  <p className="profile-item-stats">
+                    {item.score ?? 0} points ·{" "}
+                    <Link to={`/posts/${item.post_id}/comments`}>View thread</Link>
+                  </p>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -215,7 +215,7 @@ export default function UserProfilePage() {
             <span>Contributions</span>
           </div>
           <div>
-            <strong>{formatAge(profile.created_at)}</strong>
+            <strong>{formatAge(profile.createdAt)}</strong>
             <span>Account Age</span>
           </div>
         </div>
@@ -225,12 +225,16 @@ export default function UserProfilePage() {
         {editing && (
           <form className="profile-edit-form" onSubmit={handleSaveProfile}>
             <label>
+              Username
+              <input value={newUsername} onChange={(e) => setNewUsername(e.target.value)} />
+            </label>
+            <label>
               Avatar URL
-              <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
+              <input type="url" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://....png" />
             </label>
             <label>
               Banner URL
-              <input value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://..." />
+              <input type="url" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://....jpg" />
             </label>
             <button type="submit" className="nav-login-btn">Save</button>
           </form>

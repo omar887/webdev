@@ -27,7 +27,7 @@ async function notokay(failure) {
 api.interceptors.response.use(okay, notokay)
 
 // Maps one /search result row into the post shape <Post /> expects.
-function fromSearch(r) {
+export function fromSearch(r) {
     return {
         id: r.id,
         title: r.title,

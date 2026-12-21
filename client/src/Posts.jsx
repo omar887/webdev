@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import chat from "./assets/chat.png";
 import Votes from "./Votes";
+import Avatar from "./components/Avatar";
 import "./Posts.css";
 
-// Renders a Reddit-style dark post card with clickable community, author, and thread links.
 function Post(props) {
   const post_id = props.id ?? props.post_id;
   const username = props.username || "deleted";
@@ -16,15 +17,18 @@ function Post(props) {
   const votes = props.votes ?? 0;
   const user_vote = props.user_vote ?? 0;
   const comments_number = props.comments_number ?? 0;
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    await navigator.clipboard.writeText(`${window.location.origin}/posts/${post_id}/comments`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
 
   return (
     <article className="post">
       <header className="post-header">
-        {user_pfp ? (
-          <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />
-        ) : (
-          <span className="pfp-fallback">{(community_name || username)[0]?.toUpperCase()}</span>
-        )}
+        <Avatar src={user_pfp} name={username} size={24} />
         {community_name && (
           <>
             <Link to={`/r/${community_name}`} className="community-link">
@@ -59,12 +63,8 @@ function Post(props) {
           <img src={chat} alt="" width="15" /> {comments_number}
         </Link>
 
-        <button
-          type="button"
-          className="footer-button"
-          onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/posts/${post_id}/comments`)}
-        >
-          Share
+        <button type="button" className="footer-button" onClick={share}>
+          {copied ? "Link copied" : "Share"}
         </button>
       </footer>
     </article>

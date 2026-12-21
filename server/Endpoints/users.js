@@ -2,6 +2,7 @@ const express = require("express")
 const verifytoken = require("../Authentication/authenticate")
 const { publicu } = require("../Authentication/user")
 const users = require("../Database_scripts/user")
+const isimageurl = require("./imageurl")
 
 const router = express.Router()
 
@@ -30,7 +31,7 @@ router.patch("/me/avatar", verifytoken, async (req, res) => {
         return res.status(400).json({ error: "invalid input" })
     }
     const { avatarUrl } = req.body
-    if (typeof avatarUrl !== "string") {
+    if (typeof avatarUrl !== "string" || (avatarUrl && !isimageurl(avatarUrl))) {
         return res.status(400).json({ error: "invalid input" })
     }
     const user = await users.updateavatar(req.user.id, avatarUrl)
@@ -42,7 +43,7 @@ router.patch("/me/banner", verifytoken, async (req, res) => {
         return res.status(400).json({ error: "invalid input" })
     }
     const { bannerUrl } = req.body
-    if (typeof bannerUrl !== "string") {
+    if (typeof bannerUrl !== "string" || (bannerUrl && !isimageurl(bannerUrl))) {
         return res.status(400).json({ error: "invalid input" })
     }
     const user = await users.updatebanner(req.user.id, bannerUrl)

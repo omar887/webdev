@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Avatar from './components/Avatar'
+import chat from './assets/chat.png'
 import upvote from './assets/reddit-upvote-light.png'
 import upvoteFill from './assets/reddit-upvote.png'
 import downvote from './assets/reddit-downvote-light.png'
@@ -22,26 +25,34 @@ function timeAgo(dateString) {
 export default function Comment({ comment, onVote, onReply }){
     const [replying, setReplying] = useState(false)
     const [reply, setReply] = useState("")
+    const [posting, setPosting] = useState(false)
+    const [error, setError] = useState("")
 
     async function submitReply(event) {
         event.preventDefault()
-        await onReply(comment.id, reply)
-        setReply("")
-        setReplying(false)
+        setPosting(true)
+        setError("")
+        try {
+            await onReply(comment.id, reply.trim())
+            setReply("")
+            setReplying(false)
+        } catch {
+            setError("Could not post your reply. Please try again.")
+        } finally {
+            setPosting(false)
+        }
     }
 
     return (
         <li className="comment">
-            <div className="left">
-                {comment.avatar_url ? (
-                    <img src={comment.avatar_url} alt="avatar"></img>
-                ) : (
-                    <span className="pfp-fallback">{comment.username[0]?.toUpperCase()}</span>
-                )}
-            </div>
+            <Link to={`/u/${comment.username}`} className="left">
+                <Avatar src={comment.avatar_url} name={comment.username} size={32} />
+            </Link>
             <div className="main">
                 <div className="header">
-                    <strong>{comment.username}</strong>
+                    <Link to={`/u/${comment.username}`} className="username">
+                        <strong>{comment.username}</strong>
+                    </Link>
                     <p className="date">• {timeAgo(comment.created_at)}</p>
                 </div>
                 <p className="body">{comment.body}</p>
@@ -57,18 +68,18 @@ export default function Comment({ comment, onVote, onReply }){
                             <img src={downvoteFill} className="hover"/>
                         </button>
                     </div>
-                    <div className='small-panel'>
-                        <button onClick={() => setReplying(!replying)}>
-                            <img src={downvote} className="normal"/>
-                            <img src={downvoteFill} className="hover"/>
-                        </button>
-                        <p className='reply-label'>Reply</p>
-                    </div>
+                    <button type="button" className="footer-button" aria-expanded={replying}
+                        disabled={posting} onClick={() => setReplying(!replying)}>
+                        <img src={chat} alt="" width="15" />
+                        {replying ? "Cancel" : "Reply"}
+                    </button>
                 </div>
                 {replying && (
                     <form className="comment-form" onSubmit={submitReply}>
-                        <textarea rows={2} value={reply} onChange={event => setReply(event.target.value)} />
-                        <button disabled={!reply.trim()}>Reply</button>
+                        <textarea rows={2} autoFocus aria-label="Write a reply" placeholder="Write a reply..."
+                            disabled={posting} value={reply} onChange={event => setReply(event.target.value)} />
+                        {error && <p role="alert">{error}</p>}
+                        <button disabled={posting || !reply.trim()}>{posting ? "Posting..." : "Reply"}</button>
                     </form>
                 )}
                 {comment.replies.length > 0 && (

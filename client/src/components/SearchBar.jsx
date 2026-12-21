@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { suggest } from '../api/search'
+import { SearchIcon } from '../RedditIcons'
 
 // Controlled search box with 250 ms debounced autocomplete across communities, users, and posts.
 export default function SearchBar({ value, onChange, onSubmit }) {
@@ -48,11 +49,15 @@ export default function SearchBar({ value, onChange, onSubmit }) {
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
         />
-        <button type="submit">Search</button>
       </form>
 
-      {open && suggestions.length > 0 && (
+      {open && (
         <ul className="searchbar-suggestions">
+          <li>
+            <button type="button" onMouseDown={() => submit()}>
+              <SearchIcon /> Search{value.trim() && ` "${value.trim()}"`}
+            </button>
+          </li>
           {suggestions.map((item) => (
             <li key={`${item.kind}:${item.label}`}>
               <button type="button" onMouseDown={() => submit(item.label)}>

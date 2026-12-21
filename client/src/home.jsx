@@ -2,6 +2,17 @@ import { useEffect, useState } from "react";
 import { getFeed, getRecommendedFeed } from "./api/axios";
 import Post from "./Posts";
 
+async function loadFeed() {
+  try {
+    const data = await getRecommendedFeed();
+    return { title: "Recommended", posts: data.posts };
+  } catch (err) {
+    if (err.response?.status !== 401) throw err;
+    const data = await getFeed("hot", undefined, 25);
+    return { title: "Popular", posts: data.posts };
+  }
+}
+
 export default function Home() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,21 +22,14 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
 
-    getRecommendedFeed()
-      .catch((err) => {
-        if (err.response?.status !== 401) throw err;
-        setTitle("Popular");
-        return getFeed("hot", undefined, 25);
-      })
-      .then((data) => {
+    loadFeed()
+      .then((feed) => {
         if (cancelled) return;
-        setError("");
-        setPosts(data.posts);
+        setTitle(feed.title);
+        setPosts(feed.posts);
       })
       .catch(() => {
-        if (cancelled) return;
-        setPosts([]);
-        setError("Could not load feed.");
+        if (!cancelled) setError("Could not load feed.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

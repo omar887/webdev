@@ -13,3 +13,18 @@ button:disabled {
     opacity: 0.6;
     cursor: default;
 }
+
+.avatar {
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #243036;
+}
+
+.avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #eef1f3;
+    font-weight: 700;
+}

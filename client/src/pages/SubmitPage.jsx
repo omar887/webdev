@@ -18,8 +18,8 @@ export default function SubmitPage() {
     try {
       const res = await api.post("/posts", { ...form, image_url: form.image_url || null });
       navigate(`/posts/${res.data.id}/comments`);
-    } catch {
-      setError("Could not create post.");
+    } catch (err) {
+      setError(err.response?.data?.error || "Could not create post.");
     }
   }
 
@@ -53,10 +53,12 @@ export default function SubmitPage() {
           onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
         />
         <input
-          placeholder="Image URL"
+          type="url"
+          placeholder="Image URL (png, jpg, gif, webp)"
           value={form.image_url}
           onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
         />
+        {form.image_url && <img className="media" src={form.image_url} alt="Preview" />}
         <button type="submit" className="feed-more">Post</button>
       </form>
 
