@@ -210,5 +210,6 @@
 .home-hero h1 { font-size: 32px; color: #c9a45c; text-shadow: 0 0 12px rgba(201,164,92,0.35); }
 .hero-strip { display: flex; gap: 6px; }
 .hero-strip img { height: 110px; border-radius: 6px; border: 1px solid #3a3326; }
+.hero-strip img { cursor: pointer; }
 .hero-strip img:hover { border-color: #c9a45c; box-shadow: 0 0 10px rgba(201,164,92,0.4); }
 @media (max-width: 768px) { .hero-strip { display: none; } }
