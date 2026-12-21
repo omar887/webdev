@@ -253,3 +253,21 @@
   cursor: progress;
   color: var(--search-muted);
 }
+
+.search-comm {
+  margin-bottom: 10px;
+}
+
+.search-comm-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-comm-info a {
+  color: var(--search-text);
+  text-decoration: none;
+}
+
+.search-comm-info a:hover {
+  text-decoration: underline;
+}

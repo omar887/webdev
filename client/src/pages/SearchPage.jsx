@@ -1,8 +1,10 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { searchPosts } from '../api/search'
-import { fromSearch } from '../api/axios'
+import api, { fromSearch } from '../api/axios'
 import Post from '../Posts'
+import Avatar from '../components/Avatar'
 import './SearchPage.css'
 
 const TYPES = [
@@ -35,6 +37,54 @@ function timeAgo(iso) {
     if (seconds >= size) return `${Math.floor(seconds / size)}${label} ago`
   }
   return `${seconds}s ago`
+}
+
+function CommunityResult({ name, members, snippet, myIds }) {
+  const [community, setCommunity] = useState(null)
+  const [toggled, setToggled] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.get(`/communities/${name}`).then((res) => setCommunity(res.data.community))
+  }, [name])
+
+  async function toggleJoin() {
+    try {
+      if (joined) {
+        await api.delete(`/communities/${community.id}/members/me`)
+      } else {
+        await api.post(`/communities/${community.id}/members`)
+      }
+      setToggled(!joined)
+    } catch {
+      setError('Log in to join.')
+    }
+  }
+
+  let image = null
+  let joined = false
+  if (community) {
+    image = community.image
+    joined = myIds.includes(community.id)
+  }
+  if (toggled !== null) joined = toggled
+
+  return (
+    <div className="comm-card comm-card-row search-comm">
+      <Avatar src={image} name={name} size={48} />
+      <div className="search-comm-info">
+        <Link to={`/r/${name}`}><strong>r/{name}</strong></Link>
+        <span>{members} members</span>
+        <p dangerouslySetInnerHTML={{ __html: snippet }} />
+        {error && <span>{error}</span>}
+      </div>
+      {community && (
+        <button type="button" className="nav-login-btn" onClick={toggleJoin}>
+          {joined ? 'Leave' : 'Join'}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export default function SearchPage() {
@@ -74,6 +124,14 @@ export default function SearchPage() {
   })
 
   const results = search.data?.pages.flatMap((page) => page.results) ?? []
+
+  const [myIds, setMyIds] = useState([])
+
+  useEffect(() => {
+    api.get('/users/me/communities')
+      .then((res) => setMyIds(res.data.communities.map((c) => c.id)))
+      .catch(() => setMyIds([]))
+  }, [])
 
   return (
     <main className="search-page">
@@ -119,6 +177,17 @@ export default function SearchPage() {
         {results.map((item) => {
           if (item.type === 'post') {
             return <Post key={`post:${item.id}`} {...fromSearch(item)} />
+          }
+          if (item.type === 'community') {
+            return (
+              <CommunityResult
+                key={`community:${item.id}`}
+                name={item.community.name}
+                members={item.score}
+                snippet={item.snippet}
+                myIds={myIds}
+              />
+            )
           }
           return (
           <div key={`${item.type}:${item.id}`} className={`result result-${item.type}`}>
