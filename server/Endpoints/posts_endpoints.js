@@ -114,7 +114,7 @@ router.get("/posts", verifytoken , async (req, res) => {
 
     const sort = req.query.sort === "top" ? "top" : "hot";
     const offset = Math.max(Number.isNaN(inpOffset) ? 0 : inpOffset, 0);
-    const limit = Math.max(Number.isNaN(inpLimit) ? 25 : rawLimit, 1) ;
+    const limit = Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1) ;
 
     const { ids, hasMore } = await leaderboard.getPostIds(sort, null, offset, limit);
     const posts = (await Promise.all(ids.map((id) => scripts.getPost(id)))).filter(Boolean);
