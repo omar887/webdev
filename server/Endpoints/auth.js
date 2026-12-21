@@ -2,7 +2,7 @@ const express = require("express")
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const verifytoken = require("../Authentication/authenticate")
-const {injecttoken,cleartoken,hash}  = require("../Authentication/inject")
+const {injecttoken,setAccessCookie,cleartoken,hash}  = require("../Authentication/inject")
 const users = require("../Database_scripts/user")
 const refreshtokens = require("../Database_scripts/refreshtoken")
 const {publicu} = require("../Authentication/user")
@@ -43,23 +43,28 @@ router.post("/register", async (req, res) => {
     res.status(201).json({ user:publicu(user) })
 })
 router.post("/login", async (req, res) => {
-    if (!req.body) {
-        return res.status(400).json({ error: "invalid input" })
+    try {
+        if (!req.body) {
+            return res.status(400).json({ error: "invalid input" })
+        }
+        const { email, password } = req.body
+        if (typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({ error: "invalid input" })
+        }
+        const user = await users.finduserbyemail(email)
+        if (!user || !user.password_hash) {
+            return res.status(401).json({ error: "wrong email or password" })
+        }
+        const result = await bcrypt.compare(password, user.password_hash)
+        if (!result) {
+            return res.status(401).json({ error: "wrong email or password" })
+        }
+        await injecttoken(res, user)
+        res.json({ user: publicu(user) })
+    } catch (err) {
+        console.error(err)
+        res.status(500).json({ error: "Internal server error" })
     }
-    const { email,password} =req.body
-    if (typeof email !== "string"||typeof password !== "string") {
-        return res.status(400).json({error: "invalid input" })
-    }
-    const user =await users.finduserbyemail(email)
-    if (!user) {
-        return res.status(401).json({error:"wrong email or password"})
-    }
-    const result = await bcrypt.compare(password, user.password_hash)
-    if (!result) {
-        return res.status(401).json({error: "wrong email or password" })
-    }
-    await injecttoken(res, user)
-    res.json({ user: publicu(user) })
 })
 router.post("/google", async (req, res) => {
     const credential = req.body?.credential
@@ -87,36 +92,46 @@ router.post("/google", async (req, res) => {
     res.json({ user: publicu(user), isNew })
 })
 router.post("/refresh", async (req, res) => {
-    const oldtoken = req.cookies.refreshtoken
-    if (!oldtoken) {
-        return res.status(401).json({ error: "no refresh token" })
-    }
-    let data
     try {
-      data = jwt.verify(oldtoken, process.env.REFRESH_SECRET, { algorithms: ["HS256"] })
+        const oldtoken = req.cookies && req.cookies.refreshtoken
+        if (!oldtoken) {
+            cleartoken(res)
+            return res.status(401).json({ error: "no refresh token" })
+        }
+        let data
+        try {
+            data = jwt.verify(oldtoken, process.env.REFRESH_SECRET, { algorithms: ["HS256"] })
+        } catch {
+            cleartoken(res)
+            return res.status(401).json({ error: "notgood" })
+        }
+        const r = await refreshtokens.findrefreshtoken(hash(oldtoken))
+        if (!r) {
+            cleartoken(res)
+            return res.status(401).json({ error: "used" })
+        }
+
+        const user = await users.findmebyid(data.id)
+        if (!user) {
+            cleartoken(res)
+            return res.status(401).json({ error: "not good" })
+        }
+
+        setAccessCookie(res, user)
+        res.json({ result: true })
     } catch (err) {
-        cleartoken(res)
-        return res.status(401).json({ error: "notgood" })
+        console.error(err)
+        res.status(500).json({ error: "Internal server error" })
     }
-    const r = await refreshtokens.findrefreshtoken(hash(oldtoken))
-    if (!r) {
-        return res.status(401).json({ error: "used" })
-    }
-
-    await refreshtokens.deleterefreshtoken(hash(oldtoken))
-    const user = await users.finduserbyid(data.id)
-    if (!user) {
-        cleartoken(res)
-        return res.status(401).json({ error: "not good" })
-    }
-
-    await injecttoken(res, user)
-    res.json({ result: true })
 })
 router.post("/logout", async (req, res) => {
-    const token = req.cookies.refreshtoken
-    if (token) {
-        await refreshtokens.deleterefreshtoken(hash(token))
+    try {
+        const token = req.cookies && req.cookies.refreshtoken
+        if (token) {
+            await refreshtokens.deleterefreshtoken(hash(token))
+        }
+    } catch (err) {
+        console.error(err)
     }
     cleartoken(res)
     res.json({ result: true })
