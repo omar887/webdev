@@ -4,6 +4,7 @@ const verifytoken = require("../Authentication/authenticate.js")
 const { publish } = require("../Queue/wrapper")
 const leaderboard = require("../Cashe/leaderboards.js");
 const votes = require("../Database_scripts/votes_scripts");
+const isimageurl = require("./imageurl");
 const router = express.Router();
 router.use(express.json());
 
@@ -39,6 +40,10 @@ router.post("/posts" ,verifytoken , async (req , res) => {
           return res.status(400).json({ error: "must have some content" });
         }
 
+        if (image_url && !isimageurl(image_url)) {
+          return res.status(400).json({ error: "image url must be a png, jpg, gif, webp or avif link" });
+        }
+
         const thing = await scripts.createPost(comm_id, user_id, title, body, image_url);
         publish("post.created", { postId: thing.id });
         
@@ -58,6 +63,10 @@ router.patch("/posts/:postid", verifytoken, async (req, res) => {
 
     if (title === undefined && body==undefined&& image_url === undefined ) {
       return res.status(400).json({ error: "Nothing to update" });
+    }
+
+    if (image_url && !isimageurl(image_url)) {
+      return res.status(400).json({ error: "image url must be a png, jpg, gif, webp or avif link" });
     }
 
     const OwnerID = await scripts.getOwnerId(postId);
