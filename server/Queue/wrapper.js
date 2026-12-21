@@ -2,6 +2,7 @@ const crypto = require('crypto')
 const {getchannel,exchange} = require('./connection')
 
 async function publish(key,data) {
+    if (!process.env.RABBITMQ_URL) return
     const msg={
         eventId:crypto.randomUUID(),data
     }

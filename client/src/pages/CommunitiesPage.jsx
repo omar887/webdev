@@ -72,8 +72,15 @@ export default function CommunitiesPage() {
   }
 
   async function pickCommunityImage(e) {
-    const image = await readImage(e.target.files[0], 256);
-    setCommunityForm((f) => ({ ...f, image }));
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const image = await readImage(file, 256);
+      setCommunityForm((f) => ({ ...f, image }));
+    } catch (err) {
+      setError(err.message || "Could not read image.");
+    }
   }
 
   async function saveCommunity(e) {

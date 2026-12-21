@@ -3,8 +3,9 @@ const pool = require("../../Database_scripts/pool")
 const { getIO } = require("../../Socket/socket")
 const { COMMENT_CREATED, MESSAGE_SENT } = require("../topics")
 
-const commentConsumer = kafka.consumer({ groupId: "comment-notifications", sessionTimeout: 10000 })
-const messageConsumer = kafka.consumer({ groupId: "message-notifications", sessionTimeout: 10000 })
+const consumer = kafka
+    ? kafka.consumer({ groupId: "notifications", sessionTimeout: 30000, maxWaitTimeInMs: 5000 })
+    : null
 
 async function handleCommentCreated(comment) {
     // reply to a comment -> notify that comment's author AND the post's author
@@ -80,21 +81,16 @@ function parse(message) {
 }
 
 async function startNotificationsConsumer() {
-    await commentConsumer.connect()
-    await commentConsumer.subscribe({ topic: COMMENT_CREATED, fromBeginning: false })
-    await commentConsumer.run({
-        eachMessage: async ({ message }) => {
-            const event = parse(message)
-            if (event) await handleCommentCreated(event)
-        },
-    })
+    if (!consumer) return
 
-    await messageConsumer.connect()
-    await messageConsumer.subscribe({ topic: MESSAGE_SENT, fromBeginning: false })
-    await messageConsumer.run({
-        eachMessage: async ({ message }) => {
+    await consumer.connect()
+    await consumer.subscribe({ topics: [COMMENT_CREATED, MESSAGE_SENT], fromBeginning: false })
+    await consumer.run({
+        eachMessage: async ({ topic, message }) => {
             const event = parse(message)
-            if (event) await handleMessageSent(event)
+            if (!event) return
+            if (topic === COMMENT_CREATED) await handleCommentCreated(event)
+            else if (topic === MESSAGE_SENT) await handleMessageSent(event)
         },
     })
 
@@ -103,8 +99,7 @@ async function startNotificationsConsumer() {
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
     process.once(signal, async () => {
-        await commentConsumer.disconnect().catch(() => {})
-        await messageConsumer.disconnect().catch(() => {})
+        if (consumer) await consumer.disconnect().catch(() => {})
         process.exit(0)
     })
 }

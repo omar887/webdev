@@ -76,11 +76,25 @@ export default function UserProfilePage() {
   }
 
   async function pickAvatar(e) {
-    setAvatarUrl(await readImage(e.target.files[0], 256));
+    const file = e.target.files[0];
+    if (!file) return;
+    setStatusMsg("");
+    try {
+      setAvatarUrl(await readImage(file, 256));
+    } catch (err) {
+      setStatusMsg(err.message || "Could not read image.");
+    }
   }
 
   async function pickBanner(e) {
-    setBannerUrl(await readImage(e.target.files[0], 1500));
+    const file = e.target.files[0];
+    if (!file) return;
+    setStatusMsg("");
+    try {
+      setBannerUrl(await readImage(file, 1200));
+    } catch (err) {
+      setStatusMsg(err.message || "Could not read image.");
+    }
   }
 
   async function handleSaveProfile(e) {

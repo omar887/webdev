@@ -14,8 +14,15 @@ export default function SubmitPage() {
   }, []);
 
   async function pickImage(e) {
-    const image_url = await readImage(e.target.files[0], 1200);
-    setForm((f) => ({ ...f, image_url }));
+    const file = e.target.files[0];
+    if (!file) return;
+    setError("");
+    try {
+      const image_url = await readImage(file, 1000);
+      setForm((f) => ({ ...f, image_url }));
+    } catch (err) {
+      setError(err.message || "Could not read image.");
+    }
   }
 
   async function handleSubmit(e) {
