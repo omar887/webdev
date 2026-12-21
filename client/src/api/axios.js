@@ -14,7 +14,9 @@ function okay(success) {
 let refreshPromise = null
 
 async function notokay(failure) {
-    if (failure.response?.data?.error === "expired" && !failure.config._retry) {
+    const url = failure.config?.url || ""
+    const isAuthRoute = url.startsWith("/auth/") && url !== "/auth/me"
+    if (failure.response?.data?.error === "expired" && !failure.config._retry && !isAuthRoute) {
         failure.config._retry = true
         try {
             if (!refreshPromise) {
