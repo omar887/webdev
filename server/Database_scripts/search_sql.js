@@ -54,7 +54,7 @@ function buildSearchSql({ ranker, relaxed, hasText, sort }) {
     : baseRankExpr;
 
   const matchExpr = hasText
-    ? `(d.tsv @@ q.tsq OR (d.doc_type IN ('user', 'community') AND (d.tsv @@ websearch_to_tsquery('simple', $1) OR (d.title IS NOT NULL AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)))) OR (d.doc_type = 'post' AND length($1) >= 3 AND d.title IS NOT NULL AND d.title ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\'))`
+    ? `(d.tsv @@ q.tsq OR (d.doc_type IN ('user', 'community') AND (d.tsv @@ websearch_to_tsquery('simple', $1) OR (d.title IS NOT NULL AND (starts_with(lower(d.title), lower($1)) OR d.title % $1)))) OR (d.doc_type = 'post' AND length($1) >= 3 AND d.title IS NOT NULL AND d.title ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\') OR (d.doc_type = 'comment' AND length($1) >= 3 AND d.body IS NOT NULL AND d.body ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\'))`
     : "TRUE";
 
   const retrievalOrder =
