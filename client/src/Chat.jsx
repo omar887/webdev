@@ -30,7 +30,7 @@ export default function Chat() {
 
     async function loadConversations() {
         try {
-            const res = await api.get("/api/conversations");
+            const res = await api.get("/conversations");
             setConversations(res.data.conversations);
         } catch (err) {
             console.error(err);
@@ -45,12 +45,12 @@ export default function Chat() {
         setError("");
 
         try {
-            const res = await api.get("/api/conversations/" + chatObj.id + "/messages");
+            const res = await api.get("/conversations/" + chatObj.id + "/messages");
             setMessages(res.data.messages);
             setHasMore(res.data.hasMore);
 
             if (res.data.messages.length > 0) {
-                await api.post("/api/conversations/" + chatObj.id + "/read");
+                await api.post("/conversations/" + chatObj.id + "/read");
                 loadConversations();
             }
         } catch (err) {
@@ -62,7 +62,7 @@ export default function Chat() {
     // check if logged in, connect socket, and load inbox
     useEffect(function () {
         api
-            .get("/api/auth/me")
+            .get("/auth/me")
             .then(function (res) {
                 setMe(res.data.user);
                 connectSocket();
@@ -117,7 +117,7 @@ export default function Chat() {
                     });
 
                     if (String(msg.senderId) !== String(me.id)) {
-                        await api.post("/api/conversations/" + peerId + "/read").catch(function () { });
+                        await api.post("/conversations/" + peerId + "/read").catch(function () { });
                     }
                 }
                 loadConversations();
@@ -166,7 +166,7 @@ export default function Chat() {
         }
 
         try {
-            const res = await api.post("/api/conversations", { username: name });
+            const res = await api.post("/conversations", { username: name });
             const conv = res.data.conversation;
             setUsernameInput("");
             setConversations(function (prev) {
@@ -193,7 +193,7 @@ export default function Chat() {
         }
 
         try {
-            const res = await api.get("/api/conversations/" + activeId + "/messages", {
+            const res = await api.get("/conversations/" + activeId + "/messages", {
                 params: { beforeId: messages[0].id },
             });
             setMessages(function (prev) {
@@ -216,7 +216,7 @@ export default function Chat() {
 
         setSending(true);
         try {
-            const res = await api.post("/api/conversations/" + activeId + "/messages", {
+            const res = await api.post("/conversations/" + activeId + "/messages", {
                 body: body,
             });
             setText("");

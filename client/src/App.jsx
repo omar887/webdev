@@ -1,16 +1,36 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
+import "./general.css";
 import "./App.css";
 import "./CommentStuff.css";
+import Layout from "./layout";
+import Home from "./home";
+import Popular from "./popular";
+import SearchPage from "./pages/SearchPage";
+import CommunitiesPage from "./pages/CommunitiesPage";
+import UserProfilePage from "./pages/UserProfilePage";
 import PostComments from "./CommentMain";
 import Chat from "./Chat";
-import SearchPage from "./pages/SearchPage";
+import LogIn from "./LogIn";
+import SignUp from "./SignUp";
 
+// Main app router: Tidder Layout wraps all browsing pages; auth pages stand alone.
 function App() {
   return (
     <Routes>
-      <Route path="/posts/:postId/comments" element={<PostComments />} />
-      <Route path="/chat" element={<Chat />} />
-      <Route path="/search" element={<SearchPage />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/popular" element={<Popular />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/communities" element={<CommunitiesPage />} />
+        <Route path="/r/:name" element={<CommunitiesPage />} />
+        <Route path="/u/:username" element={<UserProfilePage />} />
+        <Route path="/posts/:postId/comments" element={<PostComments />} />
+        <Route path="/chat" element={<Chat />} />
+      </Route>
+
+      <Route path="/login" element={<LogIn />} />
+      <Route path="/register" element={<SignUp />} />
+      <Route path="/signup" element={<Navigate to="/register" replace />} />
     </Routes>
   );
 }

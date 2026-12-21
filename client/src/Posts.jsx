@@ -1,7 +1,9 @@
 import chat from "./assets/chat.png";
+import { Link } from "react-router-dom";
 import Votes from "./Votes";
 import "./Posts.css";
 
+// Renders a single post card with clickable author profile and thread links.
 function Post(props) {
   const post_id = props.id ?? props.post_id;
   const username = props.username;
@@ -17,14 +19,18 @@ function Post(props) {
   return (
     <article className="post">
       <header className="post-header">
-        <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />
-        <span className="username">u/{username}</span>
+        {user_pfp && <img className="pfp" src={user_pfp} alt={`${username}'s avatar`} />}
+        <Link to={`/u/${encodeURIComponent(username || "")}`} className="username">
+          u/{username}
+        </Link>
         <span className="dot">•</span>
-        <span className="date">{created_at}</span>
+        <span className="date">{created_at ? new Date(created_at).toLocaleDateString() : ""}</span>
       </header>
 
       <div className="post-body">
-        <h3 className="title">{title}</h3>
+        <Link to={`/posts/${post_id}/comments`} className="title-link">
+          <h3 className="title">{title}</h3>
+        </Link>
         {body && <p className="text">{body}</p>}
         {media && <img className="media" src={media} alt={title} />}
       </div>
@@ -38,9 +44,9 @@ function Post(props) {
           onVoteChange={props.onVoteChange}
         />
 
-        <button type="button" className="footer-button">
-          <img src={chat} alt="" width="16" /> {comments_number}
-        </button>
+        <Link to={`/posts/${post_id}/comments`} className="footer-button">
+          <img src={chat} alt="" width="16" /> {comments_number ?? 0}
+        </Link>
 
         <button type="button" className="footer-button">Share</button>
       </footer>

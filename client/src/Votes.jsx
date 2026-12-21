@@ -65,7 +65,7 @@ export default function Votes({
     setUserVote(nextVote);
     setScore(nextScore);
 
-    const path = type === "comment" ? `/api/comments/${id}/vote` : `/api/posts/${id}/vote`;
+    const path = type === "comment" ? `/comments/${id}/vote` : `/posts/${id}/vote`;
 
     try {
       const res = await api.post(path, { value: nextVote });

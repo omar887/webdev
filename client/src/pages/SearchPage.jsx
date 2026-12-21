@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import SearchBar from '../components/SearchBar'
 import { searchPosts } from '../api/search'
 import './SearchPage.css'
 
@@ -62,34 +60,12 @@ export default function SearchPage() {
   const mode = params.get('mode') ?? 'lexical'
   const community = params.get('community') ?? ''
 
-  const [term, setTerm] = useState(q)
-  const [prevQ, setPrevQ] = useState(q)
-  if (q !== prevQ) {
-    setPrevQ(q)
-    setTerm(q)
-  }
-
   const writeParams = (key, value, defaultValue) => {
     const next = new URLSearchParams(params)
     if (!value || value === defaultValue) next.delete(key)
     else next.set(key, value)
     setParams(next, { replace: true })
   }
-
-  // Typing updates the URL after a pause, so the query key (and the request) changes once.
-  useEffect(() => {
-    const id = setTimeout(() => {
-      if (term.trim() === q) return
-      setParams((prev) => {
-        const next = new URLSearchParams(prev)
-        if (term.trim()) next.set('q', term.trim())
-        else next.delete('q')
-        return next
-      }, { replace: true })
-    }, 300)
-    return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [term])
 
   const search = useInfiniteQuery({
     queryKey: ['search', q, type, sort, frame, mode, community],
@@ -118,17 +94,6 @@ export default function SearchPage() {
 
   return (
     <main className="search-page">
-      <header className="search-header">
-        <Link to="/" className="brand">
-          webdev
-        </Link>
-        <SearchBar
-          value={term}
-          onChange={setTerm}
-          onSubmit={(value) => writeParams('q', value.trim(), '')}
-        />
-      </header>
-
       <div className="search-controls">
         <nav className="control-group" aria-label="Content type">
           {TYPES.map((item) => (
