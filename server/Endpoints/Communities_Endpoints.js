@@ -3,6 +3,7 @@ const express = require("express");
 const scripts = require("../Database_scripts/community_scripts");
 const verifytoken = require("../Authentication/authenticate");
 const leaderboard = require("../Cashe/leaderboards.js");
+const votes = require("../Database_scripts/votes_scripts");
 const router = express.Router();
 // Get all communities
 router.get("/communities", verifytoken, async (req, res) => {
@@ -30,15 +31,33 @@ router.get("/communities/:id", verifytoken, async (req, res) => {
 // Get community posts
 router.get("/communities/:id/posts", verifytoken, async (req, res) => {
     try {
-        const id = req.params.id;
-  
-        const community = await scripts.getCommunityById(id, req.user.id);
+        const key = req.params.id;
+        const community = /^\d+$/.test(key)
+            ? await scripts.getCommunityById(key, req.user.id)
+            : await scripts.getCommunityByName(key, req.user.id);
         if (!community) {
             return res.status(404).json({ error: "Community not found" });
         }
-        const {postIds} = await leaderboard.getPostIds("hot" , id , 0 , 25)
-        const posts = await scripts.getCommunityPosts(postIds, req.user.id);
-        res.json({ posts });
+
+        const inpLimit = parseInt(req.query.limit);
+        const inpOffset = parseInt(req.query.offset);
+        const offset = Math.max(Number.isNaN(inpOffset) ? 0 : inpOffset, 0);
+        const limit = Math.max(Number.isNaN(inpLimit) ? 25 : inpLimit, 1);
+
+        const { ids, hasMore } = await leaderboard.getPostIds("hot", community.id, offset, limit);
+        const posts = await scripts.getCommunityPosts(community.id, req.user.id, ids);
+
+        let myVotes = {};
+        if (req.user && ids.length > 0) {
+            const status = await votes.getVotesStatus(req.user.id, ids, []);
+            myVotes = status.posts;
+        }
+
+        res.json({
+            posts: posts.map((p) => ({ ...p, user_vote: myVotes[p.id] ?? 0 })),
+            hasMore,
+            nextOffset: offset + ids.length,
+        });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: "Failed to get community posts" });

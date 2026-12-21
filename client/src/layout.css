@@ -180,7 +180,7 @@
   border: 1px solid #2a3236; background: #13171a;
 }
 .profile-card h2 { margin: 0 0 12px; font-size: 18px; }
-.profile-actions { margin-bottom: 16px; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .profile-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .profile-stats-grid div { display: flex; flex-direction: column; gap: 2px; }
 .profile-stats-grid strong { font-size: 16px; color: #eef1f3; }

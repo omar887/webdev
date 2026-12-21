@@ -41,6 +41,42 @@ function fromSearch(r) {
     }
 }
 
+async function searchFeed(sort, token, limit, community) {
+    const mappedSort = sort === "top" ? "top" : sort === "new" ? "new" : "hot"
+    const cursor = token?.source === "search" ? token.cursor : undefined
+    const res = await api.get("/search", {
+        params: {
+            type: "posts",
+            ...(community ? { community } : {}),
+            sort: mappedSort,
+            nsfw: "false",
+            limit,
+            ...(cursor ? { cursor } : {}),
+        },
+    })
+    const next = res.data.next_cursor || null
+    return {
+        posts: (res.data.results || []).map(fromSearch),
+        hasMore: Boolean(next),
+        nextCursor: next ? { source: "search", cursor: next } : null,
+    }
+}
+
+function fromRecommended(p) {
+    return {
+        id: p.id,
+        title: p.title,
+        body: p.body || "",
+        username: p.username || "deleted",
+        user_pfp: p.user_pfp,
+        community_name: p.community_name || "",
+        votes: p.votes ?? p.score ?? 0,
+        comments_number: p.comments_number ?? p.comment_count ?? 0,
+        media: p.media || p.url || undefined,
+        created_at: p.created_at,
+    }
+}
+
 // Loads one feed page. Tries the backend's Redis-backed GET /posts (leaderboard + post cache) first,
 // and falls back to public GET /search when logged out (401), the route is missing (404), or Redis is down.
 // `token` is the opaque next-page token returned as `nextCursor` by the previous call.
@@ -61,16 +97,43 @@ export async function getFeed(sort = "hot", token = undefined, limit = 25) {
         }
     }
 
-    const mappedSort = sort === "top" ? "top" : sort === "new" ? "new" : "hot"
-    const cursor = token?.source === "search" ? token.cursor : undefined
-    const res = await api.get("/search", {
-        params: { type: "posts", sort: mappedSort, nsfw: "false", limit, ...(cursor ? { cursor } : {}) },
-    })
-    const next = res.data.next_cursor || null
+    return searchFeed(sort, token, limit)
+}
+
+export async function getCommunityFeed(community, sort = "hot", token = undefined, limit = 25) {
+    if (sort === "new") {
+        return getNewCommunityFeed(community, token, limit)
+    }
+
+    if (token?.source !== "search") {
+        try {
+            const res = await api.get(`/communities/${community}/posts`, {
+                params: { sort, offset: token?.offset ?? 0, limit },
+                timeout: 4000,
+            })
+            return {
+                posts: res.data.posts || [],
+                hasMore: Boolean(res.data.hasMore),
+                nextCursor: res.data.hasMore ? { source: "redis", offset: res.data.nextOffset } : null,
+            }
+        } catch (err) {
+            if (token?.source === "redis") throw err
+        }
+    }
+
+    return searchFeed(sort, token, limit, community)
+}
+
+export async function getNewCommunityFeed(community, token = undefined, limit = 25) {
+    return searchFeed("new", token, limit, community)
+}
+
+export async function getRecommendedFeed() {
+    const res = await api.get("/foryou")
     return {
-        posts: (res.data.results || []).map(fromSearch),
-        hasMore: Boolean(next),
-        nextCursor: next ? { source: "search", cursor: next } : null,
+        posts: (res.data || []).map(fromRecommended),
+        hasMore: false,
+        nextCursor: null,
     }
 }
 
