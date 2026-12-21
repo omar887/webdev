@@ -24,7 +24,7 @@
     flex-shrink: 0;
 }
 .nav-logo img {
-    height: 44px;
+    height: 80px;
     width: auto;
     display: block;
     filter: sepia(1) saturate(2.2) brightness(0.85) drop-shadow(0 0 6px rgba(201,164,92,0.45));
