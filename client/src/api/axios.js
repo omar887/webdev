@@ -83,23 +83,19 @@ function fromRecommended(p) {
 // and falls back to public GET /search when logged out (401), the route is missing (404), or Redis is down.
 // `token` is the opaque next-page token returned as `nextCursor` by the previous call.
 export async function getFeed(sort = "hot", token = undefined, limit = 25) {
-    if (sort !== "new" && token?.source !== "search") {
-        try {
-            const res = await api.get("/posts", {
-                params: { sort, offset: token?.offset ?? 0, limit },
-                timeout: 4000,
-            })
-            return {
-                posts: res.data.posts || [],
-                hasMore: Boolean(res.data.hasMore),
-                nextCursor: res.data.hasMore ? { source: "redis", offset: res.data.nextOffset } : null,
-            }
-        } catch (err) {
-            if (token?.source === "redis") throw err
-        }
+    if (sort === "new") {
+        return searchFeed(sort, token, limit)
     }
 
-    return searchFeed(sort, token, limit)
+    const res = await api.get("/posts", {
+        params: { sort, offset: token?.offset ?? 0, limit },
+        timeout: 4000,
+    })
+    return {
+        posts: res.data.posts || [],
+        hasMore: Boolean(res.data.hasMore),
+        nextCursor: res.data.hasMore ? { source: "redis", offset: res.data.nextOffset } : null,
+    }
 }
 
 export async function getCommunityFeed(community, sort = "hot", token = undefined, limit = 25) {
