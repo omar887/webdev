@@ -27,6 +27,9 @@ async function notokay(failure) {
             await refreshPromise
             return api(failure.config)
         } catch (errrefresh) {
+            if (errrefresh.response?.data?.error === "used") {
+                return api(failure.config)
+            }
             return Promise.reject(errrefresh)
         }
     }
