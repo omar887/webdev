@@ -6,6 +6,7 @@ import SearchBar from "./components/SearchBar";
 import LogIn from "./LogIn";
 import NotificationList from "./NotificationList";
 import { socket, connectSocket } from "./api/socket";
+import { ChatIcon, CommunitiesIcon, AddSquareIcon, NotificationsIcon } from "./RedditIcons";
 
 // Sticky top bar with Tidder logo, live autocomplete SearchBar, Chat, Profile, and Login.
 export default function Navbar() {
@@ -54,22 +55,21 @@ export default function Navbar() {
         </div>
 
         <div className="nav-right">
-          <Link to="/communities">Communities</Link>
-          <Link to="/chat">Chat</Link>
-          {me && <Link to="/submit" className="nav-login-btn">Create Post</Link>}
+          <Link to="/chat" className="nav-icon" title="Chat"><ChatIcon /></Link>
+          <Link to="/communities" className="nav-icon" title="Communities"><CommunitiesIcon /></Link>
+          {me && <Link to="/submit" className="nav-icon" title="Create Post"><AddSquareIcon /> Create</Link>}
           {me && (
-            <button type="button" onClick={() => setShowNotifications((s) => !s)}>
-              Notifications{unread > 0 && ` (${unread})`}
+            <button type="button" className="nav-icon" title="Notifications" onClick={() => setShowNotifications((s) => !s)}>
+              <NotificationsIcon />{unread > 0 && <span className="nav-badge">{unread}</span>}
             </button>
           )}
           {me ? (
             <Link to={`/u/${me.username}`} className="nav-user">
-              {me.avatar_url ? (
-                <img className="nav-pfp" src={me.avatar_url} alt={me.username} />
+              {me.avatarUrl ? (
+                <img className="nav-pfp" src={me.avatarUrl} alt={me.username} />
               ) : (
                 <span className="nav-pfp-fallback">{me.username[0]?.toUpperCase()}</span>
               )}
-              <span>u/{me.username}</span>
             </Link>
           ) : (
             <button type="button" className="nav-login-btn" onClick={() => setShowLogin(true)}>

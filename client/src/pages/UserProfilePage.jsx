@@ -215,7 +215,7 @@ export default function UserProfilePage() {
             <span>Contributions</span>
           </div>
           <div>
-            <strong>{formatAge(profile.created_at)}</strong>
+            <strong>{formatAge(profile.createdAt)}</strong>
             <span>Account Age</span>
           </div>
         </div>
