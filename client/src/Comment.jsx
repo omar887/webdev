@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Avatar from './components/Avatar'
 import chat from './assets/chat.png'
 import upvote from './assets/reddit-upvote-light.png'
 import upvoteFill from './assets/reddit-upvote.png'
@@ -28,7 +30,6 @@ export default function Comment({ comment, onVote, onReply }){
 
     async function submitReply(event) {
         event.preventDefault()
-        if (!reply.trim() || posting) return
         setPosting(true)
         setError("")
         try {
@@ -44,16 +45,14 @@ export default function Comment({ comment, onVote, onReply }){
 
     return (
         <li className="comment">
-            <div className="left">
-                {comment.avatar_url ? (
-                    <img src={comment.avatar_url} alt="avatar"></img>
-                ) : (
-                    <span className="pfp-fallback">{comment.username[0]?.toUpperCase()}</span>
-                )}
-            </div>
+            <Link to={`/u/${comment.username}`} className="left">
+                <Avatar src={comment.avatar_url} name={comment.username} size={32} />
+            </Link>
             <div className="main">
                 <div className="header">
-                    <strong>{comment.username}</strong>
+                    <Link to={`/u/${comment.username}`} className="username">
+                        <strong>{comment.username}</strong>
+                    </Link>
                     <p className="date">• {timeAgo(comment.created_at)}</p>
                 </div>
                 <p className="body">{comment.body}</p>

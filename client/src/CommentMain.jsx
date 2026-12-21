@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import CommentList from './CommentList';
 import Post from './Posts';
 import PostAI from './PostAI';
@@ -30,6 +30,46 @@ function PostDetails({ postId }) {
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
   const [similar, setSimilar] = useState([]);
+  const [me, setMe] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ title: "", body: "", image_url: "" });
+  const [editError, setEditError] = useState("");
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    api.get("/auth/me")
+      .then(res => setMe(res.data.user))
+      .catch(() => setMe(null));
+  }, []);
+
+  function startEdit() {
+    setEditForm({ title: post.title, body: post.body || "", image_url: post.media || "" });
+    setEditError("");
+    setEditing(true);
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    setEditError("");
+    try {
+      await api.patch(`/posts/${postId}`, {
+        title: editForm.title,
+        body: editForm.body,
+        image_url: editForm.image_url || undefined,
+      });
+      const { data } = await api.get(`/posts/${postId}`);
+      setPost(previous => ({ ...previous, ...data }));
+      setEditing(false);
+    } catch (err) {
+      setEditError(err.response?.data?.error || "Could not save your changes.");
+    }
+  }
+
+  async function deletePost() {
+    if (!window.confirm("Delete this post?")) return;
+    await api.delete(`/posts/${postId}`);
+    navigate("/");
+  }
 
   function updateComment(list, id, data) {
     return list.map(c =>
@@ -107,12 +147,47 @@ function PostDetails({ postId }) {
     setComments(previous => [...previous, data]);
   }
 
+  const isOwner = me && me.username === post?.username;
+
   if (postError) return <p role="alert" className="feed-msg">{postError}</p>;
   if (!post) return <p className="feed-msg">Loading post...</p>;
 
   return (
     <div className="feed post-details">
       <Post {...post} comments_number={comments?.length ?? post.comments_number} />
+      {isOwner && !editing && (
+        <div className="post-owner-actions">
+          <button type="button" className="footer-button" onClick={startEdit}>Edit post</button>
+          <button type="button" className="footer-button" onClick={deletePost}>Delete post</button>
+        </div>
+      )}
+      {editing && (
+        <form className="comm-create-form" onSubmit={saveEdit}>
+          <input
+            required
+            placeholder="Title"
+            value={editForm.title}
+            onChange={event => setEditForm(f => ({ ...f, title: event.target.value }))}
+          />
+          <textarea
+            rows={5}
+            placeholder="Body"
+            value={editForm.body}
+            onChange={event => setEditForm(f => ({ ...f, body: event.target.value }))}
+          />
+          <input
+            type="url"
+            placeholder="Image URL (png, jpg, gif, webp)"
+            value={editForm.image_url}
+            onChange={event => setEditForm(f => ({ ...f, image_url: event.target.value }))}
+          />
+          {editError && <p role="alert" className="feed-msg">{editError}</p>}
+          <div className="post-owner-actions">
+            <button type="submit" className="nav-login-btn">Save</button>
+            <button type="button" className="footer-button" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
       <PostAI postId={postId} />
       <form className="comment-form" onSubmit={submitComment}>
         <textarea

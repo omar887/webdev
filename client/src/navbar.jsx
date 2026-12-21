@@ -4,11 +4,11 @@ import logo from "./assets/better.png";
 import api from "./api/axios";
 import SearchBar from "./components/SearchBar";
 import LogIn from "./LogIn";
+import Avatar from "./components/Avatar";
 import NotificationList from "./NotificationList";
 import { socket, connectSocket } from "./api/socket";
 import { ChatIcon, CommunitiesIcon, AddSquareIcon, NotificationsIcon } from "./RedditIcons";
 
-// Sticky top bar with Tidder logo, live autocomplete SearchBar, Chat, Profile, and Login.
 export default function Navbar() {
   const [q, setQ] = useState("");
   const [showLogin, setShowLogin] = useState(false);
@@ -37,7 +37,6 @@ export default function Navbar() {
     return () => socket.off("notification", onNotification);
   }, [me]);
 
-  // Navigates to /search when the user submits a query or picks an autocomplete item.
   function handleSearchSubmit(term) {
     const clean = String(term ?? q).trim();
     if (clean) navigate(`/search?q=${encodeURIComponent(clean)}`);
@@ -65,11 +64,7 @@ export default function Navbar() {
           )}
           {me ? (
             <Link to={`/u/${me.username}`} className="nav-user">
-              {me.avatarUrl ? (
-                <img className="nav-pfp" src={me.avatarUrl} alt={me.username} />
-              ) : (
-                <span className="nav-pfp-fallback">{me.username[0]?.toUpperCase()}</span>
-              )}
+              <Avatar src={me.avatar_url} name={me.username} size={32} />
             </Link>
           ) : (
             <button type="button" className="nav-login-btn" onClick={() => setShowLogin(true)}>

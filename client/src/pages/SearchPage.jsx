@@ -1,6 +1,8 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { searchPosts } from '../api/search'
+import { fromSearch } from '../api/axios'
+import Post from '../Posts'
 import './SearchPage.css'
 
 const TYPES = [
@@ -28,7 +30,6 @@ const TIMEFRAMES = [
   { value: 'year', label: 'Past year' },
 ]
 
-// Formats an ISO timestamp into a compact relative age label (e.g. "3h ago").
 function timeAgo(iso) {
   const seconds = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
   const units = [
@@ -44,7 +45,6 @@ function timeAgo(iso) {
   return `${seconds}s ago`
 }
 
-// URL-driven search page (hybrid mode by default) supporting types, sorts, timeframes, and infinite paging.
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
 
@@ -84,7 +84,6 @@ export default function SearchPage() {
   })
 
   const results = search.data?.pages.flatMap((page) => page.results) ?? []
-  const meta = search.data?.pages[0]
 
   return (
     <main className="search-page">
@@ -124,14 +123,6 @@ export default function SearchPage() {
               ))}
             </select>
           </label>
-
-          {meta && (
-            <p className="search-meta">
-              {results.length} shown · {meta.took_ms} ms · ranker {meta.ranker}
-              {meta.fallback ? ` · fallback (${meta.fallback_reason || 'lexical'})` : ''}
-              {meta.relaxed ? ' · relaxed match' : ''}
-            </p>
-          )}
         </div>
       </div>
 
@@ -145,12 +136,15 @@ export default function SearchPage() {
         <p className="search-hint">No results for “{q}”. Try fewer words or another sort.</p>
       )}
 
-      <ol className="search-results">
-        {results.map((item) => (
-          <li key={`${item.type}:${item.id}`} className={`result result-${item.type}`}>
+      <div className="feed">
+        {results.map((item) => {
+          if (item.type === 'post') {
+            return <Post key={`post:${item.id}`} {...fromSearch(item)} />
+          }
+          return (
+          <div key={`${item.type}:${item.id}`} className={`result result-${item.type}`}>
             <div className="result-meta">
               <span className="pill">{item.type}</span>
-              {item.match_type && <span className="pill">{item.match_type}</span>}
               {item.community && (
                 <Link to={`/r/${item.community.name}`} className="community">
                   r/{item.community.name}
@@ -175,14 +169,15 @@ export default function SearchPage() {
               <span>{item.score} {item.type === 'community' ? 'members' : item.type === 'user' ? 'karma' : 'points'}</span>
               {item.type === 'post' && <span>{item.comment_count} comments</span>}
             </div>
-          </li>
-        ))}
-      </ol>
+          </div>
+          )
+        })}
+      </div>
 
       {search.hasNextPage && (
         <button
           type="button"
-          className="load-more"
+          className="feed-more"
           onClick={() => search.fetchNextPage()}
           disabled={search.isFetchingNextPage}
         >

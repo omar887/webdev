@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getCommunityFeed, getNewCommunityFeed } from "../api/axios";
 import Post from "../Posts";
+import Avatar from "../components/Avatar";
 
 const PAGE = 25;
 
-// Communities directory (/communities) and single community view (/r/:name).
 export default function CommunitiesPage() {
   const { name } = useParams();
   const [sort, setSort] = useState("hot");
@@ -21,30 +21,72 @@ export default function CommunitiesPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [community, setCommunity] = useState(null);
   const [joined, setJoined] = useState(false);
+  const [me, setMe] = useState(null);
+  const [editingCommunity, setEditingCommunity] = useState(false);
+  const [communityForm, setCommunityForm] = useState({ title: "", description: "", image: "" });
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!name) return;
-    api
-      .get(`/communities/${name}`)
-      .then((res) => {
-        setCommunity(res.data.community);
-        return api
-          .get("/users/me/communities")
-          .then((mine) => setJoined(mine.data.communities.some((c) => c.id === res.data.community.id)));
-      })
-      .catch(() => setJoined(false));
+
+    async function loadCommunity() {
+      const res = await api.get(`/communities/${name}`);
+      setCommunity(res.data.community);
+
+      const meRes = await api.get("/auth/me");
+      setMe(meRes.data.user);
+
+      const mine = await api.get("/users/me/communities");
+      const isMember = mine.data.communities.some((c) => c.id === res.data.community.id);
+      setJoined(isMember);
+    }
+
+    loadCommunity().catch(() => setJoined(false));
   }, [name]);
 
   async function toggleJoin() {
     try {
-      if (joined) await api.delete(`/communities/${community.id}/members/me`);
-      else await api.post(`/communities/${community.id}/members`);
+      if (joined) {
+        await api.delete(`/communities/${community.id}/members/me`);
+      } else {
+        await api.post(`/communities/${community.id}/members`);
+      }
       const res = await api.get(`/communities/${community.id}`);
       setCommunity(res.data.community);
       setJoined(!joined);
     } catch {
       setError("Could not update membership.");
     }
+  }
+
+  function startEditCommunity() {
+    setCommunityForm({
+      title: community.title,
+      description: community.description || "",
+      image: community.image || "",
+    });
+    setEditingCommunity(true);
+  }
+
+  async function saveCommunity(e) {
+    e.preventDefault();
+    try {
+      const res = await api.patch(`/communities/${community.id}`, {
+        title: communityForm.title,
+        description: communityForm.description,
+        image: communityForm.image || null,
+      });
+      setCommunity(res.data.community);
+      setEditingCommunity(false);
+    } catch {
+      setError("Could not update community.");
+    }
+  }
+
+  async function deleteCommunity() {
+    if (!window.confirm(`Delete r/${community.name}? This cannot be undone.`)) return;
+    await api.delete(`/communities/${community.id}`);
+    navigate("/communities");
   }
 
   function switchSort(next) {
@@ -55,7 +97,6 @@ export default function CommunitiesPage() {
     setNextCursor(null);
   }
 
-  // Loads either a single community's public posts or the full communities list.
   useEffect(() => {
     let cancelled = false;
 
@@ -137,7 +178,6 @@ export default function CommunitiesPage() {
     setLoadingMore(false);
   }
 
-  // Creates a new public community via POST /communities.
   async function handleCreate(e) {
     e.preventDefault();
     setError("");
@@ -151,22 +191,62 @@ export default function CommunitiesPage() {
     }
   }
 
+  const isCreator = me && community && String(me.id) === String(community.creator);
+
   if (name) {
     return (
       <div className="feed">
         <div className="comm-header">
-          <div>
-            <h1>{community?.title || `r/${name}`}</h1>
-            <p>r/{name} · {community?.member_count ?? 0} members</p>
-            {community?.description && <p>{community.description}</p>}
-            <Link to="/communities" className="comm-back">← All communities</Link>
+          <div className="comm-identity">
+            <Avatar src={community?.image} name={name} size={64} />
+            <div>
+              <h1>{community?.title || `r/${name}`}</h1>
+              <p className="comm-meta">r/{name} · {community?.member_count ?? 0} members</p>
+              {community?.description && <p className="comm-description">{community.description}</p>}
+              <Link to="/communities" className="comm-back">← All communities</Link>
+            </div>
           </div>
           {community && (
-            <button type="button" className="nav-login-btn" onClick={toggleJoin}>
-              {joined ? "Leave" : "Join"}
-            </button>
+            <div className="post-owner-actions">
+              {isCreator && (
+                <>
+                  <button type="button" className="footer-button" onClick={startEditCommunity}>Edit</button>
+                  <button type="button" className="footer-button" onClick={deleteCommunity}>Delete</button>
+                </>
+              )}
+              {!isCreator && (
+                <button type="button" className="nav-login-btn" onClick={toggleJoin}>
+                  {joined ? "Leave" : "Join"}
+                </button>
+              )}
+            </div>
           )}
         </div>
+        {editingCommunity && (
+          <form className="comm-create-form" onSubmit={saveCommunity}>
+            <input
+              required
+              placeholder="Title"
+              value={communityForm.title}
+              onChange={(e) => setCommunityForm((f) => ({ ...f, title: e.target.value }))}
+            />
+            <input
+              placeholder="Description"
+              value={communityForm.description}
+              onChange={(e) => setCommunityForm((f) => ({ ...f, description: e.target.value }))}
+            />
+            <input
+              type="url"
+              placeholder="Icon image URL"
+              value={communityForm.image}
+              onChange={(e) => setCommunityForm((f) => ({ ...f, image: e.target.value }))}
+            />
+            <div className="post-owner-actions">
+              <button type="submit" className="nav-login-btn">Save</button>
+              <button type="button" className="footer-button" onClick={() => setEditingCommunity(false)}>Cancel</button>
+            </div>
+          </form>
+        )}
         <div className="feed-tabs">
           <button type="button" className={sort === "hot" ? "active" : ""} onClick={() => switchSort("hot")}>Hot</button>
           <button type="button" className={sort === "new" ? "active" : ""} onClick={() => switchSort("new")}>New</button>
@@ -223,10 +303,13 @@ export default function CommunitiesPage() {
 
       <div className="comm-list">
         {communities.map((c) => (
-          <Link key={c.id} to={`/r/${c.name}`} className="comm-card">
-            <strong>r/{c.name}</strong>
-            {c.description && <p>{c.description}</p>}
-            <span>{c.member_count ?? 0} members</span>
+          <Link key={c.id} to={`/r/${c.name}`} className="comm-card comm-card-row">
+            <Avatar src={c.image} name={c.name} size={40} />
+            <div>
+              <strong>r/{c.name}</strong>
+              {c.description && <p>{c.description}</p>}
+              <span>{c.member_count ?? 0} members</span>
+            </div>
           </Link>
         ))}
       </div>

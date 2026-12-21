@@ -64,16 +64,18 @@ ul{
     text-align: center;
 }
 
-.comment .left img{
+.comment .left {
     margin: 0 5px;
-    width: 30px;
-    height: 30px;
-    border-radius: 100px;
 }
 
 .comment .header{
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+}
+
+.comment .header .date {
+    margin: 0;
 }
 
 .comment .date{
