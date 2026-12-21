@@ -41,7 +41,7 @@ router.post("/posts" ,verifytoken , async (req , res) => {
         }
 
         if (image_url && !isimageurl(image_url)) {
-          return res.status(400).json({ error: "image url must be a png, jpg, gif, webp or avif link" });
+          return res.status(400).json({ error: "image url must be an http or https link" });
         }
 
         const thing = await scripts.createPost(comm_id, user_id, title, body, image_url);
@@ -66,7 +66,7 @@ router.patch("/posts/:postid", verifytoken, async (req, res) => {
     }
 
     if (image_url && !isimageurl(image_url)) {
-      return res.status(400).json({ error: "image url must be a png, jpg, gif, webp or avif link" });
+      return res.status(400).json({ error: "image url must be an http or https link" });
     }
 
     const OwnerID = await scripts.getOwnerId(postId);
