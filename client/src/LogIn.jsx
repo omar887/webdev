@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import api from "./api/axios";
 import "./Auth.css";
 
@@ -107,6 +108,19 @@ function LogIn({ onClose }) {
                 <button type="submit" disabled={loading}>
                     {loading ? "Logging In..." : "Log In"}
                 </button>
+
+                <GoogleLogin
+                    onSuccess={async (r) => {
+                        try {
+                            await api.post("/auth/google", { credential: r.credential });
+                            if (onClose) window.location.reload();
+                            else navigate("/");
+                        } catch {
+                            setError("Google log in failed.");
+                        }
+                    }}
+                    onError={() => setError("Google log in failed.")}
+                />
             </form>
         </div>
     );

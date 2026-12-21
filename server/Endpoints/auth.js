@@ -7,6 +7,9 @@ const users = require("../Database_scripts/user")
 const refreshtokens = require("../Database_scripts/refreshtoken")
 const {publicu} = require("../Authentication/user")
 
+const { OAuth2Client } = require("google-auth-library")
+
+const googleclient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
 const router = express.Router()
 
 const usernameregex = /^[A-Za-z0-9_]{3,20}$/
@@ -54,6 +57,27 @@ router.post("/login", async (req, res) => {
     const result = await bcrypt.compare(password, user.password_hash)
     if (!result) {
         return res.status(401).json({error: "wrong email or password" })
+    }
+    await injecttoken(res, user)
+    res.json({ user: publicu(user) })
+})
+router.post("/google", async (req, res) => {
+    const credential = req.body?.credential
+    if (typeof credential !== "string") {
+        return res.status(400).json({ error: "invalid input" })
+    }
+    let payload
+    try {
+        const ticket = await googleclient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID })
+        payload = ticket.getPayload()
+    } catch (err) {
+        return res.status(401).json({ error: "bad google token" })
+    }
+    let user = await users.finduserbyemail(payload.email)
+    if (!user) {
+        const username = payload.email.split("@")[0].replace(/[^A-Za-z0-9_]/g, "").slice(0, 15) + Math.floor(Math.random() * 10000)
+        const password_has = await bcrypt.hash(crypto.randomUUID(), 12)
+        user = await users.createuser(username, payload.email, password_has)
     }
     await injecttoken(res, user)
     res.json({ user: publicu(user) })
