@@ -73,14 +73,18 @@ router.post("/google", async (req, res) => {
     } catch (err) {
         return res.status(401).json({ error: "bad google token" })
     }
+    if (String(payload.email_verified) !== "true") {
+        return res.status(401).json({ error: "google email not verified" })
+    }
     let user = await users.finduserbyemail(payload.email)
+    const isNew = !user
     if (!user) {
         const username = payload.email.split("@")[0].replace(/[^A-Za-z0-9_]/g, "").slice(0, 15) + Math.floor(Math.random() * 10000)
         const password_has = await bcrypt.hash(crypto.randomUUID(), 12)
         user = await users.createuser(username, payload.email, password_has)
     }
     await injecttoken(res, user)
-    res.json({ user: publicu(user) })
+    res.json({ user: publicu(user), isNew })
 })
 router.post("/refresh", async (req, res) => {
     const oldtoken = req.cookies.refreshtoken
