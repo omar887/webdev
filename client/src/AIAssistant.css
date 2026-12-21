@@ -1,0 +1,88 @@
+.app-shell .app-content {
+  padding-bottom: 80px;
+}
+
+.guide-launcher, .guide-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  box-shadow: 0 6px 24px #0006;
+}
+
+.guide-launcher {
+  padding: 10px 18px;
+  background: var(--accent);
+}
+
+.guide-launcher:hover {
+  background: var(--accent-hover);
+}
+
+.guide-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100% - 32px);
+  height: min(460px, 100dvh - 100px);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.guide-panel header, .guide-panel form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  gap: 8px;
+}
+
+.guide-panel h2 {
+  font-size: 17px;
+}
+
+.guide-panel header p {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.guide-messages {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  padding: 14px;
+}
+
+.guide-messages p {
+  width: fit-content;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--pill);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.guide-messages p + p {
+  margin-top: 10px;
+}
+
+.guide-messages .guide-question {
+  margin-left: auto;
+  border-radius: 14px 14px 3px 14px;
+  background: var(--accent);
+  color: #14110b;
+}
+
+.guide-panel input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
