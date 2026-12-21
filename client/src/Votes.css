@@ -100,7 +100,7 @@
   color: inherit;
 }
 
-.vote-count {
+.vote-box.comment-vote.upvoted .vote-count {
   color: #ff4500;
 }
 
