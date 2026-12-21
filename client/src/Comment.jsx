@@ -2,10 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from './components/Avatar'
 import chat from './assets/chat.png'
-import upvote from './assets/reddit-upvote-light.png'
-import upvoteFill from './assets/reddit-upvote.png'
-import downvote from './assets/reddit-downvote-light.png'
-import downvoteFill from './assets/reddit-downvote.png'
+import { UpvoteIcon, UpvoteFillIcon, DownvoteIcon, DownvoteFillIcon } from './RedditIcons'
 import CommentList from './CommentList'
 
 function timeAgo(dateString) {
@@ -58,14 +55,12 @@ export default function Comment({ comment, onVote, onReply }){
                 <p className="body">{comment.body}</p>
                 <div className="panel">
                     <div className="small-panel">
-                        <button onClick={() => onVote(comment.id, 1, comment.currentVote)}>
-                            <img src={comment.currentVote === 1 ? upvoteFill : upvote} className="normal"/>
-                            <img src={upvoteFill} className="hover"/>
+                        <button className={"up" + (comment.currentVote === 1 ? " voted" : "")} onClick={() => onVote(comment.id, 1, comment.currentVote)}>
+                            {comment.currentVote === 1 ? <UpvoteFillIcon /> : <UpvoteIcon />}
                         </button>
                         <p className="vote-count">{comment.upvotes}</p>
-                        <button onClick={() => onVote(comment.id, -1, comment.currentVote)}>
-                            <img src={comment.currentVote === -1 ? downvoteFill : downvote} className="normal"/>
-                            <img src={downvoteFill} className="hover"/>
+                        <button className={"down" + (comment.currentVote === -1 ? " voted" : "")} onClick={() => onVote(comment.id, -1, comment.currentVote)}>
+                            {comment.currentVote === -1 ? <DownvoteFillIcon /> : <DownvoteIcon />}
                         </button>
                     </div>
                     <button type="button" className="footer-button" aria-expanded={replying}

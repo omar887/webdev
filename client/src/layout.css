@@ -61,7 +61,7 @@
     justify-content: flex-end;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 2px;
     flex-shrink: 0;
 }
 .app-body { 

@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "./api/axios";
-import upvoteLight from "./assets/reddit-upvote-light.png";
-import upvoteOrange from "./assets/reddit-upvote.png";
-import downvoteLight from "./assets/reddit-downvote-light.png";
-import downvoteBlue from "./assets/reddit-downvote.png";
+import { UpvoteIcon, UpvoteFillIcon, DownvoteIcon, DownvoteFillIcon } from "./RedditIcons";
 import "./Votes.css";
 
 function formatScore(n) {
@@ -100,14 +97,6 @@ export default function Votes({
     .filter(Boolean)
     .join(" ");
 
-  const upDefault =
-    userVote === 1 ? (isPost ? upvoteLight : upvoteOrange) : upvoteLight;
-  const upHover = userVote === 1 && isPost ? upvoteLight : upvoteOrange;
-
-  const downDefault =
-    userVote === -1 ? (isPost ? downvoteLight : downvoteBlue) : downvoteLight;
-  const downHover = userVote === -1 && isPost ? downvoteLight : downvoteBlue;
-
   return (
     <span className="vote-wrap">
       <div className={boxClass}>
@@ -117,8 +106,7 @@ export default function Votes({
           aria-label="Upvote"
           onClick={(e) => handleVote(e, 1)}
         >
-          <img src={upDefault} alt="" className="normal" />
-          <img src={upHover} alt="" className="hover" />
+          {userVote === 1 ? <UpvoteFillIcon /> : <UpvoteIcon />}
         </button>
 
         <span className="vote-count" title={String(score)}>
@@ -131,8 +119,7 @@ export default function Votes({
           aria-label="Downvote"
           onClick={(e) => handleVote(e, -1)}
         >
-          <img src={downDefault} alt="" className="normal" />
-          <img src={downHover} alt="" className="hover" />
+          {userVote === -1 ? <DownvoteFillIcon /> : <DownvoteIcon />}
         </button>
       </div>
       {error && <span className="vote-msg">{error}</span>}

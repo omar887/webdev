@@ -109,3 +109,8 @@
   font-size: 12px;
   color: #ff6a3d;
 }
+
+.vote-btn svg { width: 16px; height: 16px; color: #eef1f3; }
+.vote-btn.up:hover svg, .vote-box.comment-vote.upvoted .vote-btn.up svg { color: #ff4500; }
+.vote-btn.down:hover svg, .vote-box.comment-vote.downvoted .vote-btn.down svg { color: #6a5cff; }
+.vote-box.post-vote.upvoted .vote-btn svg, .vote-box.post-vote.downvoted .vote-btn svg { color: #fff; }
