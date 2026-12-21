@@ -14,9 +14,9 @@
     width: min(420px, 90vw);
     padding: 32px;
     font-size: 14px;
-    color: #eef1f3;
+    color: #e8e2d4;
     background: #0e1113;
-    border: 1px solid #2a3236;
+    border: 1px solid #232a27;
     border-radius: 16px;
 }
 
@@ -28,9 +28,9 @@
 .auth-form input {
     padding: 8px 12px;
     font: inherit;
-    color: #eef1f3;
+    color: #e8e2d4;
     background: #1c2226;
-    border: 1px solid #2a3236;
+    border: 1px solid #232a27;
     border-radius: 999px;
     outline: none;
 }
@@ -41,21 +41,21 @@
     gap: 12px;
     margin: 0;
     font-size: 12px;
-    color: #8ba2ad;
+    color: #8f897c;
 }
 
 .auth-or::before,
 .auth-or::after {
     content: "";
     flex: 1;
-    border-top: 1px solid #2a3236;
+    border-top: 1px solid #232a27;
 }
 
 .auth-switch {
     margin: 0;
     font-size: 12px;
     text-align: center;
-    color: #8ba2ad;
+    color: #8f897c;
 }
 
 .auth-switch a {
@@ -73,7 +73,7 @@
     left: 13px;
     top: 50%;
     transform: translateY(-50%);
-    color: #8ba2ad;
+    color: #8f897c;
     pointer-events: none;
 }
 
@@ -109,7 +109,7 @@
     padding: 0;
     font-size: 12px;
     font-weight: 600;
-    color: #8ba2ad;
+    color: #8f897c;
     background: none;
     border: none;
 }

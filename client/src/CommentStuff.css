@@ -189,6 +189,6 @@ ul{
     margin-top: 8px;
 }
 
-.small-panel button svg { width: 16px; height: 16px; color: #eef1f3; }
+.small-panel button svg { width: 16px; height: 16px; color: #e8e2d4; }
 .small-panel button.up:hover svg, .small-panel button.up.voted svg { color: #c9a45c; }
 .small-panel button.down:hover svg, .small-panel button.down.voted svg { color: #b0463c; }

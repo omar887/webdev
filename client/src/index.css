@@ -3,13 +3,13 @@
   --bg: #0e1211;
   --surface: #171d1b;
   --surface-hover: #181e22;
-  --border: #262e33;
+  --border: #2e3a35;
   --text: #e8e2d4;
-  --text-muted: #8ba2ad;
+  --text-muted: #8f897c;
   --accent: #c9a45c;
   --accent-hover: #e0bd74;
-  --pill: #1e262b;
-  --pill-hover: #2a3236;
+  --pill: #1b211f;
+  --pill-hover: #232a27;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.45;

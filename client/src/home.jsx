@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { getFeed, getRecommendedFeed } from "./api/axios";
 import Post from "./Posts";
 
+const heroes = ["/deadlock/abrams.png", "/deadlock/haze.png", "/deadlock/infernus.png", "/deadlock/ivy.png", "/deadlock/greytalon.png", "/deadlock/dynamo.png"];
+
 async function loadFeed() {
   try {
     const data = await getRecommendedFeed();
@@ -42,8 +44,11 @@ export default function Home() {
 
   return (
     <div className="feed">
-      <div className="comm-header">
+      <div className="comm-header home-hero">
         <h1>{title}</h1>
+        <div className="hero-strip">
+          {heroes.map((src) => <img key={src} src={src} alt="" />)}
+        </div>
       </div>
 
       {error && <p className="feed-msg">{error}</p>}
