@@ -1,44 +1,56 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import api from "../api/axios";
+import api, { getCommunityFeed, getNewCommunityFeed } from "../api/axios";
 import Post from "../Posts";
+
+const PAGE = 25;
 
 // Communities directory (/communities) and single community view (/r/:name).
 export default function CommunitiesPage() {
   const { name } = useParams();
+  const [sort, setSort] = useState("hot");
   const [communities, setCommunities] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadedKey, setLoadedKey] = useState(null);
-  const viewKey = name || "__all__";
+  const viewKey = name ? `${name}:${sort}` : "__all__";
   const loading = loadedKey !== viewKey;
   const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", title: "", description: "" });
   const [showCreate, setShowCreate] = useState(false);
+
+  function switchSort(next) {
+    if (next === sort) return;
+    setSort(next);
+    setError("");
+    setPosts([]);
+    setNextCursor(null);
+  }
 
   // Loads either a single community's public posts or the full communities list.
   useEffect(() => {
     let cancelled = false;
 
     if (name) {
-      api
-        .get("/search", { params: { type: "posts", community: name, sort: "hot", limit: 25 } })
-        .then((res) => {
+      const request =
+        sort === "new"
+          ? getNewCommunityFeed(name, undefined, PAGE)
+          : getCommunityFeed(name, "hot", undefined, PAGE);
+
+      request
+        .then((data) => {
           if (cancelled) return;
           setError("");
-          setPosts(
-            (res.data.results || []).map((r) => ({
-              id: r.id,
-              title: r.title,
-              body: r.snippet ? r.snippet.replace(/<\/?mark>/g, "") : "",
-              username: r.author?.username || "deleted",
-              votes: r.score ?? 0,
-              comments_number: r.comment_count ?? 0,
-              created_at: r.created_at,
-            }))
-          );
+          setPosts(data.posts);
+          setNextCursor(data.nextCursor);
         })
         .catch(() => {
-          if (!cancelled) setError(`Could not load posts for r/${name}.`);
+          if (!cancelled) {
+            setPosts([]);
+            setNextCursor(null);
+            setError(`Could not load posts for r/${name}.`);
+          }
         })
         .finally(() => {
           if (!cancelled) setLoadedKey(viewKey);
@@ -79,7 +91,24 @@ export default function CommunitiesPage() {
     return () => {
       cancelled = true;
     };
-  }, [name, viewKey]);
+  }, [name, sort, viewKey]);
+
+  async function loadMore() {
+    if (!nextCursor) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const data =
+        sort === "new"
+          ? await getNewCommunityFeed(name, nextCursor, PAGE)
+          : await getCommunityFeed(name, "hot", nextCursor, PAGE);
+      setPosts((prev) => prev.concat(data.posts));
+      setNextCursor(data.nextCursor);
+    } catch {
+      setError("Could not load more posts.");
+    }
+    setLoadingMore(false);
+  }
 
   // Creates a new public community via POST /communities.
   async function handleCreate(e) {
@@ -104,12 +133,21 @@ export default function CommunitiesPage() {
             <Link to="/communities" className="comm-back">← All communities</Link>
           </div>
         </div>
+        <div className="feed-tabs">
+          <button type="button" className={sort === "hot" ? "active" : ""} onClick={() => switchSort("hot")}>Hot</button>
+          <button type="button" className={sort === "new" ? "active" : ""} onClick={() => switchSort("new")}>New</button>
+        </div>
         {loading && <p className="feed-msg">Loading...</p>}
         {error && <p className="feed-msg">{error}</p>}
         {!loading && !error && posts.length === 0 && <p className="feed-msg">No posts in r/{name} yet.</p>}
         {posts.map((p) => (
           <Post key={p.id} {...p} />
         ))}
+        {!loading && nextCursor && (
+          <button type="button" className="feed-more" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? "Loading..." : "Load more"}
+          </button>
+        )}
       </div>
     );
   }
