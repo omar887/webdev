@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import vyper from "./assets/vyper.png";
+
+const pics = Object.values(import.meta.glob("./assets/funny/*", { eager: true, import: "default" }));
 
 export default function NotFound() {
+  const [pic] = useState(() => pics[Math.floor(Math.random() * pics.length)]);
+
   return (
     <div>
       <h1>404 Not Found</h1>
-      <img src={vyper} alt="vyper" width="400" />
+      <img src={pic} alt="" width="400" />
       <Link to="/" style={{ display: "block", color: "#4fbcff" }}>Go home</Link>
     </div>
   );
