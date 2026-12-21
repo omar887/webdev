@@ -66,6 +66,21 @@ function SignUp() {
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <h1>Sign Up</h1>
 
+                <GoogleLogin
+                    text="continue_with"
+                    onSuccess={async (r) => {
+                        try {
+                            const res = await api.post("/auth/google", { credential: r.credential });
+                            navigate(res.data.isNew ? "/choose-username" : "/");
+                        } catch {
+                            setError("Google sign up failed.");
+                        }
+                    }}
+                    onError={() => setError("Google sign up failed.")}
+                />
+
+                <p className="auth-or">OR</p>
+
                 <div className="auth-field">
                     <input
                         type="text"
@@ -73,7 +88,6 @@ function SignUp() {
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         onBlur={() => markTouched("username")}
-                        autoFocus
                     />
                     {!username && (
                         <span className="auth-placeholder">
@@ -140,18 +154,6 @@ function SignUp() {
                 <button type="submit" disabled={loading}>
                     {loading ? "Signing Up..." : "Sign Up"}
                 </button>
-
-                <GoogleLogin
-                    onSuccess={async (r) => {
-                        try {
-                            await api.post("/auth/google", { credential: r.credential });
-                            navigate("/");
-                        } catch {
-                            setError("Google sign up failed.");
-                        }
-                    }}
-                    onError={() => setError("Google sign up failed.")}
-                />
             </form>
         </div>
     );
