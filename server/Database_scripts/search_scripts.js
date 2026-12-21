@@ -59,7 +59,7 @@ function mapRow(row, query = "") {
     id: row.doc_id,
     type: row.doc_type,
     title: row.title,
-    snippet: formatSnippet(row.snippet, query),
+    snippet: formatSnippet(row.snippet, row.doc_type === "comment" ? query : ""),
     community: row.community_name
       ? { id: row.community_id === null ? null : Number(row.community_id), name: row.community_name }
       : null,
