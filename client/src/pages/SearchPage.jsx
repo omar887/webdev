@@ -145,7 +145,7 @@ export default function SearchPage() {
             )}
 
             <div className="result-stats">
-              <span>{item.score} {item.type === 'community' ? 'members' : item.type === 'user' ? 'karma' : 'points'}</span>
+              <span>{item.score} {item.type === 'community' ? 'members' : item.type === 'user' ? 'souls' : 'points'}</span>
               {item.type === 'post' && <span>{item.comment_count} comments</span>}
             </div>
           </div>

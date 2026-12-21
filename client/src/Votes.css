@@ -26,12 +26,13 @@
 }
 
 .vote-box.post-vote.upvoted {
-  background: #d93a00;
-  color: #ffffff;
+  background: #5fe0c0;
+  color: #0e1211;
+  box-shadow: 0 0 10px rgba(95, 224, 192, 0.45);
 }
 
 .vote-box.post-vote.downvoted {
-  background: #6a5cff;
+  background: #b0463c;
   color: #ffffff;
 }
 
@@ -43,11 +44,11 @@
 }
 
 .vote-box.comment-vote.upvoted .vote-count {
-  color: #ff4500;
+  color: #5fe0c0;
 }
 
 .vote-box.comment-vote.downvoted .vote-count {
-  color: #6a5cff;
+  color: #b0463c;
 }
 
 .vote-btn {
@@ -69,11 +70,11 @@
 }
 
 .vote-btn.up:hover {
-  background: rgba(255, 69, 0, 0.16);
+  background: rgba(95, 224, 192, 0.16);
 }
 
 .vote-btn.down:hover {
-  background: rgba(106, 92, 255, 0.18);
+  background: rgba(176, 70, 60, 0.18);
 }
 
 .vote-box.post-vote.upvoted .vote-btn:hover,
@@ -87,12 +88,12 @@
 
 .vote-btn.up:hover,
 .vote-box.comment-vote.upvoted .vote-btn.up {
-  color: #ff4500;
+  color: #5fe0c0;
 }
 
 .vote-btn.down:hover,
 .vote-box.comment-vote.downvoted .vote-btn.down {
-  color: #6a5cff;
+  color: #b0463c;
 }
 
 .vote-box.post-vote.upvoted .vote-btn:hover,
@@ -101,11 +102,11 @@
 }
 
 .vote-box.comment-vote.upvoted .vote-count {
-  color: #ff4500;
+  color: #5fe0c0;
 }
 
 .vote-box.comment-vote.downvoted .vote-count {
-  color: #6a5cff;
+  color: #b0463c;
 }
 
 .vote-btn {
@@ -127,11 +128,11 @@
 }
 
 .vote-btn.up:hover {
-  background: rgba(255, 69, 0, 0.16);
+  background: rgba(95, 224, 192, 0.16);
 }
 
 .vote-btn.down:hover {
-  background: rgba(106, 92, 255, 0.18);
+  background: rgba(176, 70, 60, 0.18);
 }
 
 .vote-box.post-vote.upvoted .vote-btn:hover,
@@ -165,10 +166,11 @@
 
 .vote-msg {
   font-size: 12px;
-  color: #ff6a3d;
+  color: #5fe0c0;
 }
 
 .vote-btn svg { width: 16px; height: 16px; color: #eef1f3; }
-.vote-btn.up:hover svg, .vote-box.comment-vote.upvoted .vote-btn.up svg { color: #ff4500; }
-.vote-btn.down:hover svg, .vote-box.comment-vote.downvoted .vote-btn.down svg { color: #6a5cff; }
-.vote-box.post-vote.upvoted .vote-btn svg, .vote-box.post-vote.downvoted .vote-btn svg { color: #fff; }
+.vote-btn.up:hover svg, .vote-box.comment-vote.upvoted .vote-btn.up svg { color: #5fe0c0; }
+.vote-btn.down:hover svg, .vote-box.comment-vote.downvoted .vote-btn.down svg { color: #b0463c; }
+.vote-box.post-vote.upvoted .vote-btn svg { color: #0e1211; }
+.vote-box.post-vote.downvoted .vote-btn svg { color: #fff; }

@@ -1,6 +1,6 @@
 .post {
   width: 100%;
-  background: var(--surface, #13171a);
+  background: var(--surface, #171d1b);
   color: var(--text, #eef1f3);
   border: 1px solid var(--border, #262e33);
   border-radius: 14px;

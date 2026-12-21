@@ -229,7 +229,7 @@ export default function UserProfilePage() {
         <div className="profile-stats-grid">
           <div>
             <strong>{profile.karma ?? 0}</strong>
-            <span>Karma</span>
+            <span>Souls</span>
           </div>
           <div>
             <strong>{posts.length + comments.length}</strong>

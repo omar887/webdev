@@ -35,11 +35,11 @@ ul{
 }
 
 .small-panel button.up:hover {
-    color: #ff4500;
+    color: #c9a45c;
 }
 
 .small-panel button.down:hover {
-    color: #6a5cff;
+    color: #b0463c;
 }
 
 .small-panel{
@@ -190,5 +190,5 @@ ul{
 }
 
 .small-panel button svg { width: 16px; height: 16px; color: #eef1f3; }
-.small-panel button.up:hover svg, .small-panel button.up.voted svg { color: #ff4500; }
-.small-panel button.down:hover svg, .small-panel button.down.voted svg { color: #6a5cff; }
+.small-panel button.up:hover svg, .small-panel button.up.voted svg { color: #c9a45c; }
+.small-panel button.down:hover svg, .small-panel button.down.voted svg { color: #b0463c; }
