@@ -33,9 +33,9 @@ export default function UserProfilePage() {
     let cancelled = false;
 
     Promise.all([
-      api.get(`/users/${encodeURIComponent(username)}`),
-      api.get(`/users/${encodeURIComponent(username)}/posts`),
-      api.get(`/users/${encodeURIComponent(username)}/comments`),
+      api.get(`/users/${username}`),
+      api.get(`/users/${username}/posts`),
+      api.get(`/users/${username}/comments`),
       api.get("/auth/me").catch(() => ({ data: { user: null } })),
     ])
       .then(([uRes, pRes, cRes, meRes]) => {
@@ -147,7 +147,7 @@ export default function UserProfilePage() {
                     <div className="profile-item-meta">
                       <span className="pill">post</span>
                       {item.community_name && (
-                        <Link to={`/r/${encodeURIComponent(item.community_name)}`}>r/{item.community_name}</Link>
+                        <Link to={`/r/${item.community_name}`}>r/{item.community_name}</Link>
                       )}
                       <span>{new Date(item.created_at).toLocaleDateString()}</span>
                     </div>

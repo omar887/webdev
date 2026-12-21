@@ -39,7 +39,7 @@ export default function Navbar() {
           <Link to="/communities">Communities</Link>
           <Link to="/chat">Chat</Link>
           {me ? (
-            <Link to={`/u/${encodeURIComponent(me.username)}`} className="nav-user">
+            <Link to={`/u/${me.username}`} className="nav-user">
               {me.avatar_url ? (
                 <img className="nav-pfp" src={me.avatar_url} alt={me.username} />
               ) : (

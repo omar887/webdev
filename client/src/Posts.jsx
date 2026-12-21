@@ -27,13 +27,13 @@ function Post(props) {
         )}
         {community_name && (
           <>
-            <Link to={`/r/${encodeURIComponent(community_name)}`} className="community-link">
+            <Link to={`/r/${community_name}`} className="community-link">
               r/{community_name}
             </Link>
             <span className="dot">•</span>
           </>
         )}
-        <Link to={`/u/${encodeURIComponent(username)}`} className="username">
+        <Link to={`/u/${username}`} className="username">
           u/{username}
         </Link>
         <span className="dot">•</span>
