@@ -202,3 +202,4 @@
 .comm-card-row { flex-direction: row; align-items: center; gap: 12px; }
 .comm-card-row div { display: flex; flex-direction: column; gap: 4px; }
 .sidebar-community { display: flex; align-items: center; gap: 8px; }
+.comm-icon-picker { display: flex; align-items: center; gap: 12px; }

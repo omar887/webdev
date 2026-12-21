@@ -81,6 +81,64 @@
   background: rgba(0, 0, 0, 0.18);
 }
 
+.vote-btn {
+  color: inherit;
+}
+
+.vote-btn.up:hover,
+.vote-box.comment-vote.upvoted .vote-btn.up {
+  color: #ff4500;
+}
+
+.vote-btn.down:hover,
+.vote-box.comment-vote.downvoted .vote-btn.down {
+  color: #6a5cff;
+}
+
+.vote-box.post-vote.upvoted .vote-btn:hover,
+.vote-box.post-vote.downvoted .vote-btn:hover {
+  color: inherit;
+}
+
+.vote-count {
+  color: #ff4500;
+}
+
+.vote-box.comment-vote.downvoted .vote-count {
+  color: #6a5cff;
+}
+
+.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+
+.vote-box.comment-vote .vote-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.vote-btn.up:hover {
+  background: rgba(255, 69, 0, 0.16);
+}
+
+.vote-btn.down:hover {
+  background: rgba(106, 92, 255, 0.18);
+}
+
+.vote-box.post-vote.upvoted .vote-btn:hover,
+.vote-box.post-vote.downvoted .vote-btn:hover {
+  background: rgba(0, 0, 0, 0.18);
+}
+
 .vote-btn img {
   width: 16px;
   height: 16px;

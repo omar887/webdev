@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from './components/Avatar'
-import chat from './assets/chat.png'
-import upvote from './assets/reddit-upvote-light.png'
-import upvoteFill from './assets/reddit-upvote.png'
-import downvote from './assets/reddit-downvote-light.png'
-import downvoteFill from './assets/reddit-downvote.png'
+import { UpvoteIcon, UpvoteFillIcon, DownvoteIcon, DownvoteFillIcon, CommentIcon } from './RedditIcons'
 import CommentList from './CommentList'
 
 function timeAgo(dateString) {
@@ -58,19 +54,19 @@ export default function Comment({ comment, onVote, onReply }){
                 <p className="body">{comment.body}</p>
                 <div className="panel">
                     <div className="small-panel">
-                        <button onClick={() => onVote(comment.id, 1, comment.currentVote)}>
-                            <img src={comment.currentVote === 1 ? upvoteFill : upvote} className="normal"/>
-                            <img src={upvoteFill} className="hover"/>
+                        <button className="up" onClick={() => onVote(comment.id, 1, comment.currentVote)}>
+                            {comment.currentVote === 1 && <UpvoteFillIcon />}
+                            {comment.currentVote !== 1 && <UpvoteIcon />}
                         </button>
                         <p className="vote-count">{comment.upvotes}</p>
-                        <button onClick={() => onVote(comment.id, -1, comment.currentVote)}>
-                            <img src={comment.currentVote === -1 ? downvoteFill : downvote} className="normal"/>
-                            <img src={downvoteFill} className="hover"/>
+                        <button className="down" onClick={() => onVote(comment.id, -1, comment.currentVote)}>
+                            {comment.currentVote === -1 && <DownvoteFillIcon />}
+                            {comment.currentVote !== -1 && <DownvoteIcon />}
                         </button>
                     </div>
                     <button type="button" className="footer-button" aria-expanded={replying}
                         disabled={posting} onClick={() => setReplying(!replying)}>
-                        <img src={chat} alt="" width="15" />
+                        <CommentIcon />
                         {replying ? "Cancel" : "Reply"}
                     </button>
                 </div>
