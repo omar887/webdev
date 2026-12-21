@@ -1,13 +1,11 @@
-// search_sql.js
-// Parameterized SQL builders for lexical FTS, shared 768-dim hybrid vector search,
-// and autocomplete suggestions over `search_documents`.
+// search_sql.js - lexical, vector, suggest sql
 
 const { CONTENT_TYPES, TIMEFRAMES, escapeLike, buildSiteRegex } = require("./search_parser");
 
 const CANDIDATE_CAP = 1000;
 const VECTOR_CANDIDATE_CAP = 200;
 
-// Fixed LTR-lite weights summing to 1, applied to 0..1 percentile features.
+// ranking weights
 const WEIGHTS = Object.freeze({
   relevance: 0.6,
   votes: 0.15,
@@ -15,13 +13,13 @@ const WEIGHTS = Object.freeze({
   recency: 0.15,
 });
 
-// Converts a timeframe enum (hour/day/week/month/year/all) to a Date cutoff.
+// timeframe -> date cutoff
 function timeframeStart(timeframe) {
   const ms = TIMEFRAMES[timeframe];
   return ms ? new Date(Date.now() - ms) : null;
 }
 
-// Builds the shared positional filter parameters ($2..$11) used by lexical and vector SQL.
+// shared filter params ($2..$11)
 function buildFilterParams(parsed) {
   const f = parsed.filters;
   return [
@@ -38,7 +36,7 @@ function buildFilterParams(parsed) {
   ];
 }
 
-// Builds the parameterized lexical CTE query (FTS/BM25 + trigram + percentile blend + keyset).
+// lexical search sql (fts/bm25 + trigram + keyset)
 function buildSearchSql({ ranker, relaxed, hasText, sort }) {
   const tsqueryExpr = relaxed
     ? "replace(plainto_tsquery('english', $1)::text, ' & ', ' | ')::tsquery"
@@ -49,7 +47,7 @@ function buildSearchSql({ ranker, relaxed, hasText, sort }) {
       ? "-(d.tsv <@> to_bm25query(to_tsvector('english', $1), 'search_documents_bm25'))"
       : "ts_rank_cd('{0.1,0.2,0.4,1.0}'::float4[], d.tsv, q.tsq, 32)";
 
-  // Communities and users also match & rank on prefix/trigram similarity (typos + partial names).
+  // trigram/prefix boost for users and communities
   const rankExpr = hasText
     ? `GREATEST(${baseRankExpr}, CASE WHEN d.doc_type IN ('user', 'community') AND d.title IS NOT NULL THEN similarity(d.title, $1)::double precision ELSE 0::double precision END)`
     : baseRankExpr;
@@ -127,8 +125,7 @@ SELECT s.doc_type, s.doc_id, s.post_id, s.community_id, s.community_name,
 `;
 }
 
-// Unified 768-dim vector search over shared `post_embeddings` + `community_embeddings`.
-// Joins `search_documents` so private/restricted communities never leak. Users excluded.
+// vector search sql (posts + communities, no users)
 const VECTOR_SEARCH_SQL = `
 WITH candidates AS (
     SELECT d.doc_type, d.doc_id, d.post_id, d.community_id, d.community_name,
@@ -173,7 +170,7 @@ SELECT c.doc_type, c.doc_id, c.post_id, c.community_id, c.community_name,
  LIMIT $12::int;
 `;
 
-// Prefix + trigram autocomplete for public communities (uses idx_search_documents_title_trgm).
+// suggest communities
 const SUGGEST_COMMUNITIES_SQL = `
 SELECT d.title AS label, 'community' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim
@@ -185,7 +182,7 @@ SELECT d.title AS label, 'community' AS kind, d.score AS weight,
  LIMIT $2::int;
 `;
 
-// Prefix + trigram autocomplete for public usernames (lexical only, no emails).
+// suggest users
 const SUGGEST_USERS_SQL = `
 SELECT d.title AS label, 'user' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim
@@ -197,7 +194,7 @@ SELECT d.title AS label, 'user' AS kind, d.score AS weight,
  LIMIT $2::int;
 `;
 
-// Prefix + trigram autocomplete for public post titles, ordered by match then score.
+// suggest post titles
 const SUGGEST_TITLES_SQL = `
 SELECT d.title AS label, 'post' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim

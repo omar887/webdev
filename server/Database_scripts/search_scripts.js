@@ -1,6 +1,4 @@
-// search_scripts.js
-// Thin orchestration layer over `search_parser.js` and `search_sql.js`.
-// Reuses origin/main's shared `pool.js` and lazy-loads `../AI/embed.js` for hybrid mode.
+// search_scripts.js - lexical, hybrid (rrf), suggest
 
 const pool = require("./pool");
 const {
@@ -35,14 +33,14 @@ const EMBED_TTL_MS = 60_000;
 const EMBED_MAX_ENTRIES = 200;
 const EMBED_TIMEOUT_MS = 5000;
 
-// Composite key matching search_documents' primary key (doc_type, doc_id) for safe tie-breaking.
+// cursor key (type:id)
 const docCursorKey = (row) => `${row.doc_type}:${row.doc_id}`;
 
-// Reads active lexical ranker from env (native ts_rank_cd by default, or optional bm25).
+// native or bm25 ranker
 const rankerName = () =>
   String(process.env.SEARCH_RANKER || "native").toLowerCase() === "bm25" ? "bm25" : "native";
 
-// Escape all HTML first; only restore <mark> highlights produced by ts_headline.
+// escape html, keep <mark>
 function formatSnippet(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -52,7 +50,7 @@ function formatSnippet(value) {
     .replace(/&lt;\/mark&gt;/g, "</mark>");
 }
 
-// Maps a DB row into the public API item shape with safe snippets and app-matching permalinks.
+// db row -> api result
 function mapRow(row) {
   const mapped = {
     id: row.doc_id,
@@ -81,7 +79,7 @@ function mapRow(row) {
   return mapped;
 }
 
-// Wraps results and query metadata into the canonical search API response envelope.
+// api response wrapper
 function formatResponse(parsed, output, { mode = "lexical", sortServed, fallback = false, fallbackReason } = {}) {
   return {
     query: {
@@ -105,7 +103,7 @@ function formatResponse(parsed, output, { mode = "lexical", sortServed, fallback
   };
 }
 
-// Merges lexical and vector rankings with Reciprocal Rank Fusion (1 / (60 + rank)).
+// rrf merge (1 / (60 + rank))
 function fuseRrf(lexicalRows, vectorRows) {
   const byKey = new Map();
   const add = (row, idx, side) => {
@@ -133,7 +131,7 @@ function fuseRrf(lexicalRows, vectorRows) {
     });
 }
 
-// Executes one keyset-paginated lexical search page and encodes the next cursor (+1 fetch).
+// single lexical page + cursor
 async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride = null, fp } = {}) {
   const hasText = parsed.text.length > 0;
   let ranker = rankerName();
@@ -169,7 +167,7 @@ async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride =
   };
 }
 
-// Runs strict AND search, falling back to OR matching on empty first-page text queries.
+// lexical AND, fallback to OR
 async function runLexicalWithFallback(parsed, cursor, fp) {
   const decoded = cursor ? decodeCursor(cursor, fp) : { relaxed: false };
   let output = await runLexicalPage(parsed, { relaxed: decoded.relaxed, cursor, fp });
@@ -182,13 +180,13 @@ async function runLexicalWithFallback(parsed, cursor, fp) {
 
 const embedCache = new Map();
 
-// Embeds a query via shared AI/embed.js with 60 s caching and a 5 s timeout.
+// query embedding with cache + timeout
 async function embedQuerySafe(text) {
   const key = String(text ?? "").trim().toLowerCase();
   const cached = embedCache.get(key);
   if (cached && cached.expires > Date.now()) return cached.value;
 
-  // Lazy-require origin/main's AI/embed.js so lexical mode never initializes GoogleGenAI.
+  // lazy require so lexical mode skips gemini init
   const { embded } = require("../AI/embed");
   let timer;
   try {
@@ -212,7 +210,7 @@ async function embedQuerySafe(text) {
   }
 }
 
-// Main entry point: runs lexical or hybrid (RRF) search with automatic lexical fallback.
+// main search (lexical or hybrid + fallback)
 async function searchPosts(input) {
   const parsed = parseSearchQuery(input);
   const fp = cursorFingerprint(parsed);
@@ -222,7 +220,7 @@ async function searchPosts(input) {
     return formatResponse(parsed, output, { mode: "lexical" });
   }
 
-  // Hybrid mode: only posts & communities have embeddings; users & comments stay lexical-only.
+  // users and comments have no embeddings
   if (parsed.type === "users" || parsed.type === "comments") {
     const output = await runLexicalWithFallback(parsed, input.cursor, fp);
     return formatResponse(parsed, output, {
@@ -296,7 +294,7 @@ async function searchPosts(input) {
 
 const suggestCache = new Map();
 
-// Returns merged, deduped autocomplete suggestions with a bounded 30 s in-memory cache.
+// autocomplete suggest with cache
 async function suggest(rawQuery, rawLimit) {
   const q = String(rawQuery ?? "").trim().slice(0, 64);
   if (!q) throw new SearchInputError("Query is required");

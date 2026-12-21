@@ -1,6 +1,4 @@
-// search_endpoints.js
-// Mounted by app.js at / (matches origin/main route style: /search, /search/suggest).
-// Response/error shapes follow the resource endpoints: { error: "..." } on failure.
+// search_endpoints.js - /search, /search/suggest
 
 const express = require("express");
 const {
@@ -12,7 +10,7 @@ const {
 
 const router = express.Router();
 
-// Returns 503 early if DATABASE_URL is not configured in the server environment.
+// db env check
 function requireDatabase(res) {
   if (!process.env.DATABASE_URL) {
     res.status(503).json({ error: "Search is not configured (DATABASE_URL is missing)" });
@@ -21,7 +19,7 @@ function requireDatabase(res) {
   return true;
 }
 
-// Runs lexical or hybrid search across posts, communities, users, and comments.
+// main search route
 router.get("/search", async (req, res) => {
   if (!requireDatabase(res)) return;
 
@@ -52,7 +50,7 @@ router.get("/search", async (req, res) => {
   }
 });
 
-// Returns prefix/trigram autocomplete suggestions across communities, users, and post titles.
+// autocomplete route
 router.get("/search/suggest", async (req, res) => {
   if (!requireDatabase(res)) return;
 
