@@ -33,10 +33,10 @@ In Postman, send `POST http://localhost:3000/auth/login` with your account's `em
 
 | Path | JSON body | Handler and inputs to Gemini | Success body |
 | --- | --- | --- | --- |
-| `/posts/:postId/summarize` | None | `summarizePost` sends the title and body. For an image-only post with no title or body, it returns a local message. | `{"summary":"..."}` |
-| `/posts/:postId/summarize-comments` | None | `summarizeComments` sends the post as background and includes discussion text with reply links. An empty discussion gets a local message. | `{"summary":"..."}` |
-| `/posts/:postId/ask` | `{"question":"Why do commenters disagree?","history":[]}` | `askAboutPost` sends the visible post, discussion, question and recent turns. | `{"answer":"..."}` |
-| `/chat` | `{"message":"Explain how upvoting works.","history":[]}` | `generalChat` sends the message and recent turns. It performs no database lookup. | `{"answer":"..."}` |
+| `/posts/:postId/summarize` | None | The handler sends the title and body. For an image-only post with no title or body, it returns a local message. | `{"summary":"..."}` |
+| `/posts/:postId/summarize-comments` | None | The handler sends the post as background and includes discussion text with reply links. An empty discussion gets a local message. | `{"summary":"..."}` |
+| `/posts/:postId/ask` | `{"question":"Why do commenters disagree?","history":[]}` | The handler sends the visible post, discussion, question and recent turns. | `{"answer":"..."}` |
+| `/chat` | `{"message":"Explain how upvoting works.","history":[]}` | The handler sends the message and recent turns. It performs no database lookup. | `{"answer":"..."}` |
 
 The frontend can use its existing credentialed Axios instance and display the returned summary as text.
 
@@ -60,9 +60,9 @@ For follow-ups, keep history oldest first in component state, separately for eac
 ### How the backend works
 
 - `server/app.js` mounts the AI router under `/api/ai` after JSON and cookie parsing.
-- `server/Endpoints/ai_endpoints.js` contains the four handlers and their prompts. Each route uses the same `verifytoken` middleware as the communities endpoints. For post routes, `loadPost` passes the post ID and the signed-in user?s ID to `scripts.getVisiblePost`. Missing and inaccessible posts both return 404.
+- `server/Endpoints/ai_endpoints.js` contains the four handlers and their prompts. Each route uses the same `verifytoken` middleware as the communities endpoints. Each post route passes the post ID and the signed-in user's ID to `scripts.getVisiblePost`. Missing and inaccessible posts both return 404.
 - `server/Database_scripts/ai_scripts.js` uses the existing shared database pool. Its `getVisiblePost` query reads the title and body and checks private-community membership or ownership. Its `getDiscussion` query selects only undeleted comments on the requested post. Each reply carries its own ID and its parent's ID, so the model can associate a reply with an earlier argument. A visible reply to a deleted parent can still appear. The oldest 40 entries are included in chronological order, up to 1,000 characters each. Reading one extra row reveals whether more exist. Title and body limits are 500 and 12,000 characters. A partial flag tells the model when to qualify its answer.
-- `readChat` accepts up to 2,000 characters in the current question or message and forwards the latest six history entries, capped at 2,000 characters each. The backend stores no conversation.
+- Each chat route accepts up to 2,000 characters in the current question or message and forwards the latest six history entries, capped at 2,000 characters each. The backend stores no conversation.
 - `server/AI/gemini.js` contains `generateText`. It passes the handler's prompt as the SDK's system instruction and serializes the selected input as JSON text. It reads the generated answer from `response.text`, trims whitespace and returns it to the handler.
 - This README gives the frontend team the setup, request bodies and response formats.
 
