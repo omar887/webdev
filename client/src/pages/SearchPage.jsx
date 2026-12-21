@@ -28,11 +28,6 @@ const TIMEFRAMES = [
   { value: 'year', label: 'Past year' },
 ]
 
-const MODES = [
-  { value: 'lexical', label: 'Lexical' },
-  { value: 'hybrid', label: 'Hybrid' },
-]
-
 // Formats an ISO timestamp into a compact relative age label (e.g. "3h ago").
 function timeAgo(iso) {
   const seconds = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
@@ -49,7 +44,7 @@ function timeAgo(iso) {
   return `${seconds}s ago`
 }
 
-// URL-driven search page supporting types, sorts, timeframes, lexical/hybrid mode, and infinite paging.
+// URL-driven search page (hybrid mode by default) supporting types, sorts, timeframes, and infinite paging.
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
 
@@ -57,7 +52,6 @@ export default function SearchPage() {
   const type = params.get('type') ?? 'posts'
   const sort = params.get('sort') ?? 'relevance'
   const frame = params.get('t') ?? 'all'
-  const mode = params.get('mode') ?? 'lexical'
   const community = params.get('community') ?? ''
 
   const writeParams = (key, value, defaultValue) => {
@@ -68,7 +62,7 @@ export default function SearchPage() {
   }
 
   const search = useInfiniteQuery({
-    queryKey: ['search', q, type, sort, frame, mode, community],
+    queryKey: ['search', q, type, sort, frame, community],
     queryFn: ({ pageParam, signal }) =>
       searchPosts(
         {
@@ -76,7 +70,7 @@ export default function SearchPage() {
           type,
           sort,
           t: frame,
-          mode,
+          mode: 'hybrid',
           community: community || undefined,
           cursor: pageParam,
           limit: 25,
@@ -109,29 +103,10 @@ export default function SearchPage() {
         </nav>
 
         <div className="control-row">
-          <label title={mode === 'hybrid' ? 'Hybrid mode ranks by combined relevance (RRF)' : undefined}>
-            Sort
-            <select
-              value={mode === 'hybrid' ? 'relevance' : sort}
-              disabled={mode === 'hybrid'}
-              onChange={(event) => writeParams('sort', event.target.value, 'relevance')}
-            >
-              {mode === 'hybrid' ? (
-                <option value="relevance">Relevance (RRF)</option>
-              ) : (
-                SORTS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-
           <label>
-            Time
-            <select value={frame} onChange={(event) => writeParams('t', event.target.value, 'all')}>
-              {TIMEFRAMES.map((item) => (
+            Sort
+            <select value={sort} onChange={(event) => writeParams('sort', event.target.value, 'relevance')}>
+              {SORTS.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
@@ -140,9 +115,9 @@ export default function SearchPage() {
           </label>
 
           <label>
-            Mode
-            <select value={mode} onChange={(event) => writeParams('mode', event.target.value, 'lexical')}>
-              {MODES.map((item) => (
+            Time
+            <select value={frame} onChange={(event) => writeParams('t', event.target.value, 'all')}>
+              {TIMEFRAMES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>

@@ -2,10 +2,9 @@ import api from './axios'
 
 // Goes through origin/main's shared axios instance (baseURL: http://localhost:3000/).
 // Mounted at /search and /search/suggest to match origin/main's no-/api prefix convention.
-// Calls GET /search with optional mode (lexical | hybrid) and abort signal.
+// Calls GET /search defaulting to hybrid mode (auto-falls back to lexical when needed).
 export async function searchPosts(params, signal) {
-  const query = { ...params }
-  if (!query.mode) delete query.mode
+  const query = { ...params, mode: params.mode || 'hybrid' }
   const { data } = await api.get('/search', { params: query, signal })
   return data
 }
