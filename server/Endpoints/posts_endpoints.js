@@ -100,7 +100,7 @@ router.delete("/posts/:postid" , verifytoken, async (req , res) => {
         const isOwner = String(access.user_id) === String(req.user.id);
         const isMod = String(access.creator) === String(req.user.id);
         if (!isOwner && !isMod) {
-            return res.status(403).json({ error: "You can only delete your own posts" });
+            return res.status(403).json({ error: "Only the post author or community creator can remove this post" });
         }
         
         let val = await scripts.deletePost(post_id);

@@ -23,7 +23,8 @@ export default function Comment({ comment, onVote, onReply, onDelete, me, isMod 
     const [reply, setReply] = useState("")
     const [posting, setPosting] = useState(false)
     const [error, setError] = useState("")
-    const canDelete = !comment.deleted && comment.body !== "[deleted]" && (isMod || (me && me.username === comment.username))
+    const isOwner = me && me.username === comment.username
+    const canDelete = !comment.deleted && (isOwner || isMod)
 
     async function submitReply(event) {
         event.preventDefault()
@@ -70,7 +71,7 @@ export default function Comment({ comment, onVote, onReply, onDelete, me, isMod 
                     </button>
                     {canDelete && onDelete && (
                         <button type="button" className="footer-button" onClick={() => onDelete(comment.id)}>
-                            Delete
+                            {isOwner ? "Delete" : "Remove comment"}
                         </button>
                     )}
                 </div>

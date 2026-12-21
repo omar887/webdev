@@ -35,6 +35,7 @@ function PostDetails({ postId }) {
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ title: "", body: "", image_url: "" });
   const [editError, setEditError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -79,9 +80,13 @@ function PostDetails({ postId }) {
   }
 
   async function deletePost() {
-    if (!window.confirm("Delete this post?")) return;
-    await api.delete(`/posts/${postId}`);
-    navigate("/");
+    if (!window.confirm(isOwner ? "Delete this post?" : "Remove this post from your community?")) return;
+    try {
+      await api.delete(`/posts/${postId}`);
+      navigate("/");
+    } catch {
+      setDeleteError("Could not remove this post.");
+    }
   }
 
   function updateComment(list, id, data) {
@@ -157,7 +162,8 @@ function PostDetails({ postId }) {
   }
 
   async function deleteComment(commentId) {
-    if (!window.confirm("Delete this comment?")) return;
+    if (!window.confirm("Remove this comment? Its replies will stay visible.")) return;
+    setCommentError("");
     try {
       await api.delete(`/comments/${commentId}`);
       setComments(previous =>
@@ -182,7 +188,10 @@ function PostDetails({ postId }) {
       {(isOwner || isMod) && !editing && (
         <div className="post-owner-actions">
           {isOwner && <button type="button" className="footer-button" onClick={startEdit}>Edit post</button>}
-          <button type="button" className="footer-button" onClick={deletePost}>Delete post</button>
+          <button type="button" className="footer-button" onClick={deletePost}>
+            {isOwner ? "Delete post" : "Remove post"}
+          </button>
+          {deleteError && <p role="alert" className="feed-msg">{deleteError}</p>}
         </div>
       )}
       {editing && (

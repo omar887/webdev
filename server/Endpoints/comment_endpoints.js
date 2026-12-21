@@ -18,6 +18,7 @@ async function buildComment(row){
     const deleted = row.deleted_at != null
     const cur = {}
     cur.id = row.id
+    cur.deleted = deleted
     // deleted comments stay in the list so their replies keep a parent
     cur.username = deleted ? "[deleted]" : (username || "deleted")
     cur.avatar_url = deleted ? null : avatar_url
@@ -222,7 +223,7 @@ router.delete("/comments/:id", verifytoken, async (req,res) => {
         const isMod = String(existing.rows[0].creator) === String(user_id);
         if (!isOwner && !isMod) {
             await client.query("ROLLBACK");
-            return res.status(403).json({ error: "You can only delete your own comments" });
+            return res.status(403).json({ error: "Only the comment author or community creator can remove this comment" });
         }
 
         // soft delete so replies keep their parent
