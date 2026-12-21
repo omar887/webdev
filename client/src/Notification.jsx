@@ -1,5 +1,14 @@
 import { Link } from "react-router-dom";
 
+function timeAgo(date) {
+    const s = Math.floor((Date.now() - new Date(date)) / 1000);
+    if (s < 60) return "now";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    if (s < 604800) return Math.floor(s / 86400) + "d";
+    return Math.floor(s / 604800) + "w";
+}
+
 function Notification({ notification, onClick }) {
     const who = "u/" + (notification.actor_username || "deleted");
 
@@ -27,7 +36,7 @@ function Notification({ notification, onClick }) {
             className={notification.is_read ? "notification" : "notification notification-unread"}
         >
             <span>{text}</span>
-            <span className="notification-time">{new Date(notification.created_at).toLocaleString()}</span>
+            <span className="notification-time">{timeAgo(notification.created_at)}</span>
         </Link>
     );
 }
