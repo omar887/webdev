@@ -81,3 +81,102 @@ ul{
     color: darkgray;
     margin: 10px 0;
 }
+
+.feed.post-details {
+    max-width: 800px;
+    gap: 16px;
+    overflow-wrap: anywhere;
+}
+
+.post-details .text {
+    display: block;
+    white-space: pre-wrap;
+}
+
+.post-details .media {
+    max-height: none;
+}
+
+.ai-actions, .ai-heading, .ai-panel form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ai-actions, .post-details .post-footer {
+    flex-wrap: wrap;
+}
+
+.ai-heading {
+    justify-content: space-between;
+}
+
+.ai-panel, .comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.ai-panel {
+    margin-top: 12px;
+    line-height: 1.6;
+}
+
+.ai-panel p, .post-details .body {
+    white-space: pre-wrap;
+}
+
+.ai-panel [role="log"] p + p {
+    margin-top: 10px;
+}
+
+.ai-panel strong {
+    color: var(--text-muted);
+    margin-right: 6px;
+}
+
+.comment-form textarea, .ai-panel input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+}
+
+.comment-form textarea {
+    resize: vertical;
+}
+
+.comment-form button {
+    align-self: flex-end;
+}
+
+.post-details > ul {
+    margin: 0;
+}
+
+.post-details .comment .main {
+    min-width: 0;
+    flex: 1;
+}
+
+.post-details .comment button {
+    padding: 4px;
+}
+
+.post-details .comment ul {
+    margin-top: 8px;
+    border-left: 1px solid var(--border);
+    padding-left: 8px;
+}
+
+@media (max-width: 600px) {
+    .post-details .comment .comment .left {
+        display: none;
+    }
+}

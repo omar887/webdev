@@ -1,3 +1,4 @@
 module.exports = {
-    COMMENT_CREATED: "comment.created"
+    COMMENT_CREATED: "comment.created",
+    MESSAGE_SENT: "message.sent"
 }

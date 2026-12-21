@@ -4,12 +4,16 @@ import logo from "./assets/better.png";
 import api from "./api/axios";
 import SearchBar from "./components/SearchBar";
 import LogIn from "./LogIn";
+import NotificationList from "./NotificationList";
+import { socket, connectSocket } from "./api/socket";
 
 // Sticky top bar with Tidder logo, live autocomplete SearchBar, Chat, Profile, and Login.
 export default function Navbar() {
   const [q, setQ] = useState("");
   const [showLogin, setShowLogin] = useState(false);
   const [me, setMe] = useState(null);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [unread, setUnread] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -17,6 +21,20 @@ export default function Navbar() {
       .then((r) => setMe(r.data.user))
       .catch(() => setMe(null));
   }, []);
+
+  useEffect(() => {
+    if (!me) return;
+    api.get("/notifications")
+      .then((r) => setUnread(r.data.notifications.filter((n) => !n.is_read).length))
+      .catch(() => {});
+
+    connectSocket();
+    function onNotification() {
+      setUnread((u) => u + 1);
+    }
+    socket.on("notification", onNotification);
+    return () => socket.off("notification", onNotification);
+  }, [me]);
 
   // Navigates to /search when the user submits a query or picks an autocomplete item.
   function handleSearchSubmit(term) {
@@ -38,6 +56,11 @@ export default function Navbar() {
         <div className="nav-right">
           <Link to="/communities">Communities</Link>
           <Link to="/chat">Chat</Link>
+          {me && (
+            <button type="button" onClick={() => { setShowNotifications((s) => !s); setUnread(0); }}>
+              Notifications{unread > 0 && ` (${unread})`}
+            </button>
+          )}
           {me ? (
             <Link to={`/u/${me.username}`} className="nav-user">
               {me.avatar_url ? (
@@ -54,6 +77,8 @@ export default function Navbar() {
           )}
         </div>
       </header>
+
+      {showNotifications && <NotificationList onClose={() => setShowNotifications(false)} />}
 
       {showLogin && (
         <LogIn

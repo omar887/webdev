@@ -1,7 +1,7 @@
 FROM node:22-slim
 WORKDIR /app
-COPY package*.json ./
+COPY server/package*.json ./
 RUN npm ci --omit=dev
-COPY . .
+COPY server/ .
 EXPOSE 3000
-CMD ["sh", "-c", "node Queue/embeddings_worker.js & node Queue/classifier_worker.js & node app.js"]
+CMD ["sh", "-c", "node Queue/embeddings_worker.js & node app.js"]

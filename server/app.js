@@ -22,6 +22,7 @@ app.get("/health", (req, res) => {
     })
 })
 
+app.use("/api/ai", require("./Endpoints/ai_endpoints"))
 app.use("/auth", require("./Endpoints/auth"))
 app.use("/users", require("./Endpoints/users"))
 app.use("/conversations", require("./Endpoints/chat_endpoints"))
@@ -31,6 +32,7 @@ app.use(require("./Endpoints/comment_endpoints"))
 app.use(require("./Endpoints/Communities_Endpoints"))
 app.use(require("./Endpoints/recommend"))
 app.use(require("./Endpoints/search_endpoints"))
+app.use(require("./Endpoints/notification_endpoints"))
 
 // Teammate's /api mount from origin/frontend (same routers also served under /api).
 const apiRouter = express.Router()

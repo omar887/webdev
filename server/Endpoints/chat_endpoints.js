@@ -3,6 +3,8 @@ const verifytoken = require("../Authentication/authenticate");
 const chat = require("../Database_scripts/chat_scripts");
 const users = require("../Database_scripts/user");
 const { getIO } = require("../Socket/socket");
+const { publish } = require("../Kafka/producer");
+const { MESSAGE_SENT } = require("../Kafka/topics");
 
 const router = express.Router();
 
@@ -120,6 +122,12 @@ router.post("/:id/messages", verifytoken, async (req, res) => {
     }
 
     res.status(201).json({ message: result.message });
+
+    publish(MESSAGE_SENT, result.receiverId, {
+      messageId: result.message.id,
+      senderId: result.senderId,
+      receiverId: result.receiverId,
+    }).catch((err) => console.error("Kafka publish failed:", err.message));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });

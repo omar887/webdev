@@ -13,6 +13,7 @@ import Chat from "./Chat";
 import LogIn from "./LogIn";
 import SignUp from "./SignUp";
 import NotFound from "./NotFound";
+import ChooseUsername from "./ChooseUsername";
 
 // Main app router: Tidder Layout wraps all browsing pages; auth pages stand alone.
 function App() {
@@ -32,6 +33,7 @@ function App() {
 
       <Route path="/login" element={<LogIn />} />
       <Route path="/register" element={<SignUp />} />
+      <Route path="/choose-username" element={<ChooseUsername />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
     </Routes>
   );
