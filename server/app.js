@@ -5,6 +5,7 @@ const cookieParser = require("cookie-parser")
 const cors = require("cors")
 const { initSocket } = require("./Socket/socket")
 const { startNotificationsConsumer } = require("./Kafka/consumers/notifications")
+const { startEmbeddingsWorker } = require("./Queue/embeddings_worker")
 const { rankerName } = require("./Database_scripts/search_scripts")
 
 const app = express()
@@ -56,6 +57,9 @@ initSocket(server)
 if (require.main === module) {
     startNotificationsConsumer().catch((err) =>
         console.error("Notifications consumer failed to start:", err.message)
+    )
+    startEmbeddingsWorker().catch((err) =>
+        console.error("Embeddings worker failed to start:", err.message)
     )
     server.listen(process.env.PORT || 3000)
 }

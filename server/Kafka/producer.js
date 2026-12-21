@@ -1,15 +1,15 @@
 const { Partitioners } = require("kafkajs")
 const kafka = require("./client")
 
-const producer = kafka.producer({
-    createPartitioner: Partitioners.DefaultPartitioner // stupid warning
-})
+const producer = kafka
+    ? kafka.producer({ createPartitioner: Partitioners.DefaultPartitioner })
+    : null
 
 let connecting = null
 function connectOnce() {
     if (!connecting) {
         connecting = producer.connect().catch((err) => {
-            connecting = null // on error
+            connecting = null
             throw err
         })
     }
@@ -17,6 +17,7 @@ function connectOnce() {
 }
 
 async function publish(topic, key, payload) {
+    if (!producer) return
     await connectOnce()
     await producer.send({
         topic,

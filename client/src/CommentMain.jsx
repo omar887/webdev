@@ -50,8 +50,15 @@ function PostDetails({ postId }) {
   }
 
   async function pickEditImage(event) {
-    const image_url = await readImage(event.target.files[0], 1200);
-    setEditForm(f => ({ ...f, image_url }));
+    const file = event.target.files[0];
+    if (!file) return;
+    setEditError("");
+    try {
+      const image_url = await readImage(file, 1000);
+      setEditForm(f => ({ ...f, image_url }));
+    } catch (err) {
+      setEditError(err.message || "Could not read image.");
+    }
   }
 
   async function saveEdit(event) {

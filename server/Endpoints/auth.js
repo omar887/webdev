@@ -122,7 +122,7 @@ router.post("/logout", async (req, res) => {
     res.json({ result: true })
 })
 router.get("/me", verifytoken, async (req, res) => {
-    const user = await users.finduserbyid(req.user.id)
+    const user = await users.findmebyid(req.user.id)
     if (!user) {
         return res.status(401).json({ error: "not good" })
     }

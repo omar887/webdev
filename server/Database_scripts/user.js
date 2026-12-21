@@ -11,6 +11,13 @@ async function finduserbyid(id) {
     const results=await pool.query('select * from users where id = $1',[id])
     return results.rows[0]
 }
+async function findmebyid(id) {
+    const results = await pool.query(
+        'select id, username, email, karma, avatar_url, created_at, isadmin from users where id = $1',
+        [id]
+    )
+    return results.rows[0]
+}
 async function finduserbyusername(username) {
     const result = await pool.query('SELECT * FROM users WHERE username = $1',[username])
     return result.rows[0]
@@ -43,6 +50,7 @@ module.exports = {
     createuser,
     finduserbyemail,
     finduserbyid,
+    findmebyid,
     finduserbyusername,
     updateusername,
     updateavatar,
