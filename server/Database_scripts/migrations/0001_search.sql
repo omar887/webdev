@@ -11,6 +11,7 @@
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS vector;
 
+-- Builds a weighted tsvector: A title (1.0), B community name (0.4), C body/url (0.2).
 CREATE OR REPLACE FUNCTION search_tsv(p_title TEXT, p_community TEXT, p_body TEXT)
 RETURNS TSVECTOR LANGUAGE sql IMMUTABLE AS $$
     SELECT setweight(to_tsvector('english', coalesce(p_title, '')),     'A')
@@ -80,6 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_community_embeddings_hnsw
 
 ------------------------------------------------------------------ posts → search_documents
 
+-- Syncs post writes into search_documents; fast-paths vote/score updates without rebuilding tsv.
 CREATE OR REPLACE FUNCTION search_sync_post()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
@@ -160,6 +162,7 @@ FOR EACH ROW EXECUTE FUNCTION search_sync_post();
 
 ---------------------------------------------------------------- comments → search_documents
 
+-- Syncs comment writes into search_documents; removes deleted/non-public comments and fast-paths score updates.
 CREATE OR REPLACE FUNCTION search_sync_comment()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
@@ -240,6 +243,7 @@ FOR EACH ROW EXECUTE FUNCTION search_sync_comment();
 
 --------------------------------------------------------------- community → search_documents
 
+-- Syncs public communities; purges non-public trees, backfills on public transition, propagates renames/NSFW.
 CREATE OR REPLACE FUNCTION search_sync_community()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -343,6 +347,7 @@ FOR EACH ROW EXECUTE FUNCTION search_sync_community();
 
 ------------------------------------------------------------------- users → search_documents
 
+-- Syncs public user fields (simple dictionary, no email/password_hash) and propagates username renames.
 CREATE OR REPLACE FUNCTION search_sync_user()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -385,6 +390,7 @@ FOR EACH ROW EXECUTE FUNCTION search_sync_user();
 
 ------------------------------------------------------------------------------- full rebuild
 
+-- Truncates and rebuilds search_documents from live public source rows without touching embedding tables.
 CREATE OR REPLACE FUNCTION search_reindex()
 RETURNS BIGINT LANGUAGE plpgsql AS $$
 DECLARE

@@ -29,6 +29,7 @@ const FIELD_OPERATORS = new Set([
   "site", "domain", "self", "title", "selftext", "url",
 ]);
 
+// Typed 4xx/5xx error returned directly as { error } by Express handlers.
 class SearchInputError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -37,9 +38,12 @@ class SearchInputError extends Error {
   }
 }
 
+// Escapes %, _, and \ so ILIKE treats user input as literal text.
 const escapeLike = (str) => String(str ?? "").replace(/[\\%_]/g, "\\$&");
+// Escapes regex metacharacters before building domain-matching patterns.
 const escapeRegex = (str) => String(str ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Strips protocol, path, port, and surrounding dots from a domain filter.
 function normalizeHost(raw) {
   return String(raw ?? "")
     .trim()
@@ -49,11 +53,13 @@ function normalizeHost(raw) {
     .replace(/^\.+|\.+$/g, "");
 }
 
+// Builds a case-insensitive regex matching exact host or any subdomain.
 function buildSiteRegex(raw) {
   const host = normalizeHost(raw);
   return host ? `^https?://([^/]*\\.)?${escapeRegex(host)}(/|:|$)` : null;
 }
 
+// Translates uppercase AND/OR/NOT into websearch_to_tsquery syntax while preserving quoted phrases.
 function translateBooleanOperators(text) {
   const protectedPhrases = [];
   const masked = text.replace(/"[^"]*"/g, (phrase) => {
@@ -74,6 +80,7 @@ function translateBooleanOperators(text) {
   return translated.replace(/__PHRASE_(\d+)__/g, (_, i) => protectedPhrases[Number(i)]);
 }
 
+// Parses raw query params, extracts Reddit-style operators, and validates limits/enums.
 function parseSearchQuery(raw = {}) {
   const source = String(raw.q ?? "").slice(0, 256);
   const filters = {};
@@ -137,6 +144,7 @@ function parseSearchQuery(raw = {}) {
   return { raw: source, text, filters, type, sort, timeframe, mode, limit };
 }
 
+// Hashes the active query shape so a cursor cannot be reused across different queries.
 function cursorFingerprint(parsed) {
   const payload = JSON.stringify({
     q: parsed.raw || "",
@@ -151,6 +159,7 @@ function cursorFingerprint(parsed) {
   return crypto.createHash("sha256").update(payload, "utf8").digest("hex").slice(0, 12);
 }
 
+// Encodes sort key, composite doc key, query fingerprint, and relaxed flag as base64url.
 function encodeCursor(sortKey, docId, fingerprint, relaxed = false) {
   return Buffer.from(
     JSON.stringify({ k: sortKey, i: docId, f: fingerprint, r: Boolean(relaxed) }),
@@ -158,6 +167,7 @@ function encodeCursor(sortKey, docId, fingerprint, relaxed = false) {
   ).toString("base64url");
 }
 
+// Validates base64url cursor structure and rejects malformed or mismatched fingerprints.
 function decodeCursor(token, expectedFingerprint) {
   if (typeof token !== "string" || !token.trim() || !/^[A-Za-z0-9_-]+$/.test(token)) {
     throw new SearchInputError("Invalid cursor", 400);

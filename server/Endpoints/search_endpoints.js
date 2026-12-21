@@ -12,6 +12,7 @@ const {
 
 const router = express.Router();
 
+// Returns 503 early if DATABASE_URL is not configured in the server environment.
 function requireDatabase(res) {
   if (!process.env.DATABASE_URL) {
     res.status(503).json({ error: "Search is not configured (DATABASE_URL is missing)" });
@@ -20,6 +21,7 @@ function requireDatabase(res) {
   return true;
 }
 
+// Runs lexical or hybrid search across posts, communities, users, and comments.
 router.get("/search", async (req, res) => {
   if (!requireDatabase(res)) return;
 
@@ -50,6 +52,7 @@ router.get("/search", async (req, res) => {
   }
 });
 
+// Returns prefix/trigram autocomplete suggestions across communities, users, and post titles.
 router.get("/search/suggest", async (req, res) => {
   if (!requireDatabase(res)) return;
 

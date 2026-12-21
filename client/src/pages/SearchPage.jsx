@@ -35,6 +35,7 @@ const MODES = [
   { value: 'hybrid', label: 'Hybrid' },
 ]
 
+// Formats an ISO timestamp into a compact relative age label (e.g. "3h ago").
 function timeAgo(iso) {
   const seconds = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
   const units = [
@@ -50,6 +51,7 @@ function timeAgo(iso) {
   return `${seconds}s ago`
 }
 
+// URL-driven search page supporting types, sorts, timeframes, lexical/hybrid mode, and infinite paging.
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
 

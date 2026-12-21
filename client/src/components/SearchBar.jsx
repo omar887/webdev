@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { suggest } from '../api/search'
 
+// Controlled search box with 250 ms debounced autocomplete across communities, users, and posts.
 export default function SearchBar({ value, onChange, onSubmit }) {
   const [open, setOpen] = useState(false)
   const [debounced, setDebounced] = useState(value)

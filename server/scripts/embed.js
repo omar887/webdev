@@ -15,9 +15,12 @@ dotenv.config({ path: path.join(__dirname, "..", ".env") });
 const MODEL = "gemini-embedding-001";
 const includePosts = process.argv.includes("--include-posts");
 
+// Content hash skips unchanged community docs when re-running db:embed.
 const sha256 = (text) => crypto.createHash("sha256").update(String(text || ""), "utf8").digest("hex");
+// Formats a float array as a pgvector literal string like "[0.1,0.2,...]".
 const toPgVec = (vec) => `[${vec.join(",")}]`;
 
+// Backfills community_embeddings (and missing post_embeddings with --include-posts).
 async function main() {
   if (!process.env.GEMINI_API_KEY) {
     console.log("[embed] GEMINI_API_KEY not set. Skipping.");

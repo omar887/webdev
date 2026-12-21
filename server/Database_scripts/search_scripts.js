@@ -35,8 +35,10 @@ const EMBED_TTL_MS = 60_000;
 const EMBED_MAX_ENTRIES = 200;
 const EMBED_TIMEOUT_MS = 5000;
 
+// Composite key matching search_documents' primary key (doc_type, doc_id) for safe tie-breaking.
 const docCursorKey = (row) => `${row.doc_type}:${row.doc_id}`;
 
+// Reads active lexical ranker from env (native ts_rank_cd by default, or optional bm25).
 const rankerName = () =>
   String(process.env.SEARCH_RANKER || "native").toLowerCase() === "bm25" ? "bm25" : "native";
 
@@ -50,6 +52,7 @@ function formatSnippet(value) {
     .replace(/&lt;\/mark&gt;/g, "</mark>");
 }
 
+// Maps a DB row into the public API item shape with safe snippets and app-matching permalinks.
 function mapRow(row) {
   const mapped = {
     id: row.doc_id,
@@ -78,6 +81,7 @@ function mapRow(row) {
   return mapped;
 }
 
+// Wraps results and query metadata into the canonical search API response envelope.
 function formatResponse(parsed, output, { mode = "lexical", sortServed, fallback = false, fallbackReason } = {}) {
   return {
     query: {
@@ -101,6 +105,7 @@ function formatResponse(parsed, output, { mode = "lexical", sortServed, fallback
   };
 }
 
+// Merges lexical and vector rankings with Reciprocal Rank Fusion (1 / (60 + rank)).
 function fuseRrf(lexicalRows, vectorRows) {
   const byKey = new Map();
   const add = (row, idx, side) => {
@@ -128,6 +133,7 @@ function fuseRrf(lexicalRows, vectorRows) {
     });
 }
 
+// Executes one keyset-paginated lexical search page and encodes the next cursor (+1 fetch).
 async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride = null, fp } = {}) {
   const hasText = parsed.text.length > 0;
   let ranker = rankerName();
@@ -163,6 +169,7 @@ async function runLexicalPage(parsed, { relaxed = false, cursor, limitOverride =
   };
 }
 
+// Runs strict AND search, falling back to OR matching on empty first-page text queries.
 async function runLexicalWithFallback(parsed, cursor, fp) {
   const decoded = cursor ? decodeCursor(cursor, fp) : { relaxed: false };
   let output = await runLexicalPage(parsed, { relaxed: decoded.relaxed, cursor, fp });
@@ -175,6 +182,7 @@ async function runLexicalWithFallback(parsed, cursor, fp) {
 
 const embedCache = new Map();
 
+// Embeds a query via shared AI/embed.js with 60 s caching and a 5 s timeout.
 async function embedQuerySafe(text) {
   const key = String(text ?? "").trim().toLowerCase();
   const cached = embedCache.get(key);
@@ -204,6 +212,7 @@ async function embedQuerySafe(text) {
   }
 }
 
+// Main entry point: runs lexical or hybrid (RRF) search with automatic lexical fallback.
 async function searchPosts(input) {
   const parsed = parseSearchQuery(input);
   const fp = cursorFingerprint(parsed);
@@ -287,6 +296,7 @@ async function searchPosts(input) {
 
 const suggestCache = new Map();
 
+// Returns merged, deduped autocomplete suggestions with a bounded 30 s in-memory cache.
 async function suggest(rawQuery, rawLimit) {
   const q = String(rawQuery ?? "").trim().slice(0, 64);
   if (!q) throw new SearchInputError("Query is required");

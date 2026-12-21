@@ -15,11 +15,13 @@ const WEIGHTS = Object.freeze({
   recency: 0.15,
 });
 
+// Converts a timeframe enum (hour/day/week/month/year/all) to a Date cutoff.
 function timeframeStart(timeframe) {
   const ms = TIMEFRAMES[timeframe];
   return ms ? new Date(Date.now() - ms) : null;
 }
 
+// Builds the shared positional filter parameters ($2..$11) used by lexical and vector SQL.
 function buildFilterParams(parsed) {
   const f = parsed.filters;
   return [
@@ -36,6 +38,7 @@ function buildFilterParams(parsed) {
   ];
 }
 
+// Builds the parameterized lexical CTE query (FTS/BM25 + trigram + percentile blend + keyset).
 function buildSearchSql({ ranker, relaxed, hasText, sort }) {
   const tsqueryExpr = relaxed
     ? "replace(plainto_tsquery('english', $1)::text, ' & ', ' | ')::tsquery"
@@ -170,6 +173,7 @@ SELECT c.doc_type, c.doc_id, c.post_id, c.community_id, c.community_name,
  LIMIT $12::int;
 `;
 
+// Prefix + trigram autocomplete for public communities (uses idx_search_documents_title_trgm).
 const SUGGEST_COMMUNITIES_SQL = `
 SELECT d.title AS label, 'community' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim
@@ -181,6 +185,7 @@ SELECT d.title AS label, 'community' AS kind, d.score AS weight,
  LIMIT $2::int;
 `;
 
+// Prefix + trigram autocomplete for public usernames (lexical only, no emails).
 const SUGGEST_USERS_SQL = `
 SELECT d.title AS label, 'user' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim
@@ -192,6 +197,7 @@ SELECT d.title AS label, 'user' AS kind, d.score AS weight,
  LIMIT $2::int;
 `;
 
+// Prefix + trigram autocomplete for public post titles, ordered by match then score.
 const SUGGEST_TITLES_SQL = `
 SELECT d.title AS label, 'post' AS kind, d.score AS weight,
        similarity(d.title, $1) AS sim
