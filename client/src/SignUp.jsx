@@ -66,25 +66,6 @@ function SignUp() {
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <h1>Sign Up</h1>
 
-                <div className="auth-google">
-                    <GoogleLogin
-                        theme="filled_black"
-                        shape="pill"
-                        text="continue_with"
-                        onSuccess={async (r) => {
-                            try {
-                                const res = await api.post("/auth/google", { credential: r.credential });
-                                navigate(res.data.isNew ? "/choose-username" : "/");
-                            } catch {
-                                setError("Google sign up failed.");
-                            }
-                        }}
-                        onError={() => setError("Google sign up failed.")}
-                    />
-                </div>
-
-                <p className="auth-or">OR</p>
-
                 <div className="auth-field">
                     <input
                         type="text"
@@ -158,6 +139,25 @@ function SignUp() {
                 <button type="submit" disabled={loading}>
                     {loading ? "Signing Up..." : "Sign Up"}
                 </button>
+
+                <p className="auth-or">OR</p>
+
+                <div className="auth-google">
+                    <GoogleLogin
+                        theme="filled_black"
+                        shape="pill"
+                        text="continue_with"
+                        onSuccess={async (r) => {
+                            try {
+                                const res = await api.post("/auth/google", { credential: r.credential });
+                                navigate(res.data.isNew ? "/choose-username" : "/");
+                            } catch {
+                                setError("Google sign up failed.");
+                            }
+                        }}
+                        onError={() => setError("Google sign up failed.")}
+                    />
+                </div>
             </form>
         </div>
     );

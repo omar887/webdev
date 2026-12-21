@@ -54,27 +54,6 @@ function LogIn({ onClose }) {
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
                 <h1>Log In</h1>
 
-                <div className="auth-google">
-                    <GoogleLogin
-                        theme="filled_black"
-                        shape="pill"
-                        text="continue_with"
-                        onSuccess={async (r) => {
-                            try {
-                                const res = await api.post("/auth/google", { credential: r.credential });
-                                if (res.data.isNew) navigate("/choose-username");
-                                else if (onClose) window.location.reload();
-                                else navigate("/");
-                            } catch {
-                                setError("Google log in failed.");
-                            }
-                        }}
-                        onError={() => setError("Google log in failed.")}
-                    />
-                </div>
-
-                <p className="auth-or">OR</p>
-
                 <div className="auth-field">
                     <input
                         type="email"
@@ -128,6 +107,27 @@ function LogIn({ onClose }) {
                 <button type="submit" disabled={loading}>
                     {loading ? "Logging In..." : "Log In"}
                 </button>
+
+                <p className="auth-or">OR</p>
+
+                <div className="auth-google">
+                    <GoogleLogin
+                        theme="filled_black"
+                        shape="pill"
+                        text="continue_with"
+                        onSuccess={async (r) => {
+                            try {
+                                const res = await api.post("/auth/google", { credential: r.credential });
+                                if (res.data.isNew) navigate("/choose-username");
+                                else if (onClose) window.location.reload();
+                                else navigate("/");
+                            } catch {
+                                setError("Google log in failed.");
+                            }
+                        }}
+                        onError={() => setError("Google log in failed.")}
+                    />
+                </div>
             </form>
         </div>
     );
